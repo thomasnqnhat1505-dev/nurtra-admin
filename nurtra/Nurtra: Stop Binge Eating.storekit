@@ -1,0 +1,136 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "2FC24F49",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6754903457",
+      "localizations" : [
+        {
+          "description" : "Emergency Intervention for Binge Eating",
+          "displayName" : "nurtra",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "nurtra2.2",
+      "referenceName" : "Monthly Pro Subscription",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "6754897360",
+      "localizations" : [
+        {
+          "description" : "Emergency intervention for Binge surfing",
+          "displayName" : "nurtra",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "test1",
+      "referenceName" : "nurtra",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6753667412",
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_developerTeamID" : "3DK6P74YHP",
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 785092807.95371401,
+    "_locale" : "en_US",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21834675",
+      "localizations" : [
+
+      ],
+      "name" : "nurtra_subs",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "49.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6755395493",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Get the yearly subscription for the product",
+              "displayName" : "Annual",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.annualsubs",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "com.psycholabs.nurtra.annualsubs",
+          "subscriptionGroupID" : "21834675",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6755395400",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Get the monthly subscription for the product",
+              "displayName" : "Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.monthlysubs",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "com.psycholabs.nurtra.monthlysubs",
+          "subscriptionGroupID" : "21834675",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -50,6 +50,9 @@
             ReferencedContainer = "container:nurtra.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../../nurtra/Nurtra: Stop Binge Eating.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

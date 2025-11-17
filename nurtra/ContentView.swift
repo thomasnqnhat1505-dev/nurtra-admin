@@ -470,7 +470,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Subscription Status")
                         .font(.headline)
-                    Text(subscriptionManager.isSubscribed ? "Premium Active" : "Free Plan")
+                    Text(subscriptionManager.isSubscribed ? "Premium Active" : "Free Trial")
                         .font(.caption)
                         .foregroundColor(subscriptionManager.isSubscribed ? .green : .secondary)
                 }
@@ -513,18 +513,6 @@ struct SettingsView: View {
                             .foregroundColor(.red)
                         Text("Cancel Subscription")
                             .foregroundColor(.red)
-                        Spacer()
-                    }
-                }
-            } else {
-                Button(action: {
-                    subscriptionManager.showPaywall(for: "first_binge_survey")
-                }) {
-                    HStack {
-                        Image(systemName: "crown.fill")
-                            .foregroundColor(.yellow)
-                        Text("Upgrade to Premium")
-                            .foregroundColor(.blue)
                         Spacer()
                     }
                 }

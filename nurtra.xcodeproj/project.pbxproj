@@ -46,6 +46,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CA3393F12ECB9073004FA973 /* nurtra copy-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "nurtra copy-Info.plist"; path = "/Users/giangmichaeldao/project/nurtra/nurtra copy-Info.plist"; sourceTree = "<absolute>"; };
 		CA3395BE2EAFFCE8003BBE6E /* nurtra.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = nurtra.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CA984C7A2EB1368700582400 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		CA984C7C2EB1368700582400 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -123,6 +124,7 @@
 				CA3395C02EAFFCE8003BBE6E /* nurtra */,
 				CAE1E8072EBF1A9B00C751E0 /* LiveActivitiesTest */,
 				CA984C082EB11CAC00582400 /* Frameworks */,
+				CA3393F12ECB9073004FA973 /* nurtra copy-Info.plist */,
 				CA3395BF2EAFFCE8003BBE6E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -436,7 +438,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.6;
+				MARKETING_VERSION = 2.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -475,7 +477,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.6;
+				MARKETING_VERSION = 2.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedApp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
