@@ -75,6 +75,7 @@ struct MainAppView: View {
     @EnvironmentObject var authManager: AuthenticationManager
     @EnvironmentObject var timerManager: TimerManager
     @EnvironmentObject var subscriptionManager: SubscriptionManager
+    @EnvironmentObject var experienceManager: ExperienceManager
     @StateObject private var firestoreManager = FirestoreManager()
     @State private var navigationPath = NavigationPath()
     @State private var recentPeriods: [BingeFreePeriod] = []
@@ -120,13 +121,66 @@ struct MainAppView: View {
                 .padding(.horizontal)
                 .padding(.top, 10)
                 
-                VStack(spacing: 8) {
-                    Text("Urge Win Count")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                    Text("\(authManager.overcomeCount)")
-                        .font(.system(size: 48, weight: .bold, design: .rounded))
-                        .foregroundColor(.blue)
+                VStack(spacing: 16) {
+                    // Urge Win Count
+                    VStack(spacing: 8) {
+                        Text("Urge Win Count")
+                            .font(.headline)
+                            .foregroundColor(.secondary)
+                        Text("\(authManager.overcomeCount)")
+                            .font(.system(size: 48, weight: .bold, design: .rounded))
+                            .foregroundColor(.blue)
+                    }
+                    
+                    // Level and XP Progress
+                    VStack(spacing: 8) {
+                        HStack(spacing: 12) {
+                            // Level display
+                            HStack(spacing: 4) {
+                                Image(systemName: "star.fill")
+                                    .foregroundColor(.yellow)
+                                    .font(.title3)
+                                Text("Level \(experienceManager.currentLevel)")
+                                    .font(.title3)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.primary)
+                            }
+                            
+                            Spacer()
+                            
+                            // XP Text
+                            let progress = experienceManager.getXPProgress()
+                            Text("\(progress.current) / \(progress.required) XP")
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                                .foregroundColor(.secondary)
+                        }
+                        
+                        // XP Progress Bar
+                        GeometryReader { geometry in
+                            ZStack(alignment: .leading) {
+                                // Background
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.gray.opacity(0.2))
+                                    .frame(height: 12)
+                                
+                                // Progress
+                                let progress = experienceManager.getXPProgress()
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(
+                                        LinearGradient(
+                                            gradient: Gradient(colors: [.blue, .purple]),
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
+                                    )
+                                    .frame(width: geometry.size.width * progress.percentage, height: 12)
+                                    .animation(.easeInOut, value: progress.percentage)
+                            }
+                        }
+                        .frame(height: 12)
+                    }
+                    .padding(.horizontal, 20)
                 }
                 .padding(.top, 20)
                 .padding(.bottom, 20)
@@ -211,6 +265,13 @@ struct MainAppView: View {
                 if newValue && !subscriptionManager.isSubscribed {
                     print("⚠️ [MainAppView] First survey completed, user not subscribed - showing paywall")
                     showingPaywallBlocker = true
+                }
+            }
+            .overlay {
+                // Level up notification
+                if experienceManager.showLevelUp {
+                    LevelUpView(level: experienceManager.newLevel, isPresented: $experienceManager.showLevelUp)
+                        .transition(.opacity)
                 }
             }
         }
@@ -331,15 +392,23 @@ struct MainAppView: View {
             if !timerManager.isTimerRunning {
                 Button(action: {
                     Task {
+                        // Start the timer first
                         await timerManager.startTimer()
+                        
+                        // Award 4 XP for starting a timer
+                        await experienceManager.addXP(4)
                     }
                 }) {
                     HStack {
                         Image(systemName: "play.circle.fill")
                             .font(.title2)
-                        Text("Binge-free Timer")
-                            .font(.title2)
-                            .fontWeight(.semibold)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Click here")
+                                .font(.title)
+                                .fontWeight(.semibold)
+                            Text("(to start the timer)")
+                                .font(.caption)
+                        }
                     }
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -821,4 +890,5 @@ extension StoreKit.Product.SubscriptionPeriod {
         .environmentObject(AuthenticationManager())
         .environmentObject(TimerManager())
         .environmentObject(SubscriptionManager())
+        .environmentObject(ExperienceManager())
 }

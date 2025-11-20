@@ -45,13 +45,14 @@ struct PaywallBlockerView: View {
                 Spacer()
                 
                 // Trigger paywall button
-                Button(action: {
+                Button {
                     print("👆 [PaywallBlockerView] 'View Premium Options' button tapped")
+                    hasShownPaywall = true
                     subscriptionManager.showPaywall(for: "first_binge_survey")
-                }) {
+                } label: {
                     HStack {
                         Image(systemName: "star.fill")
-                        Text("View Premium Options")
+                        Text("View Options")
                             .font(.headline)
                     }
                     .foregroundColor(.white)
@@ -60,38 +61,15 @@ struct PaywallBlockerView: View {
                     .background(Color.blue)
                     .cornerRadius(12)
                 }
+                .buttonStyle(.plain)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 50)
             }
         }
         .onAppear {
             print("🟣 [PaywallBlockerView] View appeared")
-            print("   hasShownPaywall: \(hasShownPaywall)")
             print("   isSubscribed: \(subscriptionManager.isSubscribed)")
             print("   paywallPresented: \(Superwall.shared.isPaywallPresented)")
-            
-            // Show paywall immediately when view appears
-            if !hasShownPaywall && !Superwall.shared.isPaywallPresented {
-                print("⏱️ [PaywallBlockerView] Scheduling paywall display in 0.3 seconds...")
-                // Small delay to ensure view is fully presented
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    if !Superwall.shared.isPaywallPresented {
-                        print("🚀 [PaywallBlockerView] Triggering paywall from onAppear...")
-                        subscriptionManager.showPaywall(for: "first_binge_survey")
-                        hasShownPaywall = true
-                        print("✅ [PaywallBlockerView] Paywall triggered, hasShownPaywall set to true")
-                    } else {
-                        print("⚠️ [PaywallBlockerView] Paywall already presented, skipping trigger")
-                    }
-                }
-            } else {
-                if hasShownPaywall {
-                    print("ℹ️ [PaywallBlockerView] Paywall already shown in this session, skipping")
-                }
-                if Superwall.shared.isPaywallPresented {
-                    print("ℹ️ [PaywallBlockerView] Paywall currently presented, skipping")
-                }
-            }
         }
         .onChange(of: subscriptionManager.isSubscribed) { oldValue, newValue in
             print("🔄 [PaywallBlockerView] Subscription status changed: \(oldValue) → \(newValue)")
@@ -110,32 +88,6 @@ struct PaywallBlockerView: View {
                 print("🔄 [PaywallBlockerView] App became active - refreshing subscription status...")
                 Task {
                     await subscriptionManager.checkSubscriptionStatus()
-                    
-                    // After checking, decide if we need to re-show paywall
-                    await MainActor.run {
-                        if !subscriptionManager.isSubscribed && 
-                           hasShownPaywall && 
-                           !Superwall.shared.isPaywallPresented {
-                            print("🔄 [PaywallBlockerView] User still not subscribed after status check")
-                            print("   Re-showing paywall after 1 second delay...")
-                            
-                            // Add a small delay to avoid immediate re-showing
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                if !subscriptionManager.isSubscribed && !Superwall.shared.isPaywallPresented {
-                                    print("🚀 [PaywallBlockerView] Re-triggering paywall...")
-                                    subscriptionManager.showPaywall(for: "first_binge_survey")
-                                }
-                            }
-                        } else {
-                            if subscriptionManager.isSubscribed {
-                                print("✅ [PaywallBlockerView] User is now subscribed!")
-                            } else if !hasShownPaywall {
-                                print("ℹ️ [PaywallBlockerView] Paywall not shown yet, will show on appear")
-                            } else if Superwall.shared.isPaywallPresented {
-                                print("ℹ️ [PaywallBlockerView] Paywall already presented")
-                            }
-                        }
-                    }
                 }
             }
         }

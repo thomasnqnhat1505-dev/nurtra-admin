@@ -244,6 +244,20 @@ class FirestoreManager: ObservableObject {
         }
     }
     
+    func markFirstBingeSurveyCompleted() async throws {
+        guard let userId = Auth.auth().currentUser?.uid else {
+            throw FirestoreError.noAuthenticatedUser
+        }
+        
+        let userData: [String: Any] = [
+            "firstBingeSurveyCompleted": true,
+            "firstBingeSurveyCompletedAt": Timestamp(date: Date())
+        ]
+        
+        try await db.collection("users").document(userId).setData(userData, merge: true)
+        print("✅ First binge survey marked as completed in Firestore")
+    }
+    
     // MARK: - Binge-Free Period Methods
     
     func logBingeFreePeriod(startTime: Date, endTime: Date, duration: TimeInterval) async throws {
@@ -366,6 +380,42 @@ class FirestoreManager: ObservableObject {
         } catch {
             print("❌ Failed to call cloud function: \(error.localizedDescription)")
             throw FirestoreError.cloudFunctionFailed
+        }
+    }
+    
+    // MARK: - XP and Level Methods
+    
+    func saveUserXP(xp: Int, level: Int) async throws {
+        guard let userId = Auth.auth().currentUser?.uid else {
+            throw FirestoreError.noAuthenticatedUser
+        }
+        
+        let xpData: [String: Any] = [
+            "totalXP": xp,
+            "currentLevel": level,
+            "xpUpdatedAt": Timestamp(date: Date())
+        ]
+        
+        try await db.collection("users").document(userId).setData(xpData, merge: true)
+        print("✅ Successfully saved XP: \(xp), Level: \(level)")
+    }
+    
+    func fetchUserXP() async throws -> (xp: Int, level: Int) {
+        guard let userId = Auth.auth().currentUser?.uid else {
+            throw FirestoreError.noAuthenticatedUser
+        }
+        
+        let document = try await db.collection("users").document(userId).getDocument()
+        
+        if document.exists {
+            let data = document.data()
+            let xp = data?["totalXP"] as? Int ?? 0
+            let level = data?["currentLevel"] as? Int ?? 1
+            return (xp: xp, level: level)
+        } else {
+            // Initialize with default values if document doesn't exist
+            try await saveUserXP(xp: 0, level: 1)
+            return (xp: 0, level: 1)
         }
     }
 }

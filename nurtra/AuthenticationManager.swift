@@ -380,6 +380,13 @@ class AuthenticationManager: ObservableObject {
     func markFirstBingeSurveyComplete() {
         self.hasCompletedFirstBingeSurvey = true
         self.hasCheckedBingeSurvey = true // Mark as checked when we know it's complete
+        print("✅ [AuthenticationManager] Marked first binge survey as complete locally")
+    }
+    
+    func refreshFirstBingeSurveyStatus() async {
+        // Force a refresh from Firestore, bypassing the cache
+        hasCheckedBingeSurvey = false
+        await checkFirstBingeSurveyStatus()
     }
     
     // MARK: - Helper Methods

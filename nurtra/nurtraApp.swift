@@ -12,6 +12,7 @@ import FirebaseMessaging
 import GoogleSignIn
 import UserNotifications
 import SuperwallKit
+import StoreKit
 
 
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
@@ -22,10 +23,27 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
     FirebaseApp.configure()
     
-    // Configure Superwall
+    // Configure Superwall with StoreKit integration
     print("🏗️ [AppDelegate] Configuring Superwall with API key...")
-    Superwall.configure(apiKey: Secrets.superwallAPIKey)
+    let options = SuperwallOptions()
+    // Enable logging for debugging subscription issues
+    options.logging.level = .debug
+    // Configure to use native StoreKit for purchases
+    options.paywalls.shouldPreload = false
+    
+    Superwall.configure(apiKey: Secrets.superwallAPIKey, options: options)
     print("✅ [AppDelegate] Superwall configured")
+    
+    // Force Superwall to check actual StoreKit transactions
+    Task {
+        do {
+            // Sync with App Store to get real subscription status
+            try await AppStore.sync()
+            print("✅ [AppDelegate] Synced with App Store for subscription validation")
+        } catch {
+            print("⚠️ [AppDelegate] Failed to sync with App Store: \(error.localizedDescription)")
+        }
+    }
     
     // Set user attributes if user is authenticated
     if let userId = Auth.auth().currentUser?.uid {
@@ -233,6 +251,7 @@ struct Nurtra_V2App: App {
     @StateObject private var timerManager = TimerManager()
     @StateObject private var firestoreManager = FirestoreManager()
     @StateObject private var subscriptionManager = SubscriptionManager()
+    @StateObject private var experienceManager = ExperienceManager()
     
     init() {
         // Pass FirestoreManager to AppDelegate for FCM token saving
@@ -245,6 +264,7 @@ struct Nurtra_V2App: App {
                 .environmentObject(authManager)
                 .environmentObject(timerManager)
                 .environmentObject(subscriptionManager)
+                .environmentObject(experienceManager)
                 .onAppear {
                     timerManager.setFirestoreManager(firestoreManager)
                     // Also pass to AppDelegate for notification token handling
