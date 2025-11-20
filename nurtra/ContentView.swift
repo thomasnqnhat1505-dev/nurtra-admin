@@ -156,29 +156,9 @@ struct MainAppView: View {
                                 .foregroundColor(.secondary)
                         }
                         
-                        // XP Progress Bar
-                        GeometryReader { geometry in
-                            ZStack(alignment: .leading) {
-                                // Background
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(Color.gray.opacity(0.2))
-                                    .frame(height: 12)
-                                
-                                // Progress
-                                let progress = experienceManager.getXPProgress()
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(
-                                        LinearGradient(
-                                            gradient: Gradient(colors: [.blue, .purple]),
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(width: geometry.size.width * progress.percentage, height: 12)
-                                    .animation(.easeInOut, value: progress.percentage)
-                            }
-                        }
-                        .frame(height: 12)
+                        // XP Progress Bar with animations
+                        let progress = experienceManager.getXPProgress()
+                        XPProgressBar(progress: progress.percentage)
                     }
                     .padding(.horizontal, 20)
                 }
@@ -437,7 +417,7 @@ struct MainAppView: View {
         .padding(.bottom, 20)
     }
     
-    // MARK: - Helper Methods
+    // MARK: - Helper Methods\
     
     private func fetchRecentPeriods() async {
         do {
