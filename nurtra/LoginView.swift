@@ -10,204 +10,124 @@ import AuthenticationServices
 
 struct LoginView: View {
     @EnvironmentObject var authManager: AuthenticationManager
-    @State private var email = ""
-    @State private var password = ""
     @State private var isLoading = false
-    @State private var showSignUp = false
-    @State private var showForgotPassword = false
+    @State private var showEmailAuth = false
     
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    // Logo/Header
-                    VStack(spacing: 8) {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 60))
-                            .foregroundColor(.blue)
-                        Text("Welcome to Nurtra")
-                            .font(.title)
-                            .fontWeight(.bold)
-                        Text("Sign in to continue")
-                            .font(.subheadline)
-                            .foregroundColor(.gray)
-                    }
-                    .padding(.top, 40)
-                    .padding(.bottom, 20)
-                    
-                    // Social Sign-In Buttons
-                    VStack(spacing: 12) {
-                        // Apple Sign In
-                        SignInWithAppleButton(
-                            onRequest: { request in
-                                request.requestedScopes = [.fullName, .email]
-                                let nonce = authManager.startSignInWithApple()
-                                request.nonce = nonce
-                            },
-                            onCompletion: { result in
-                                Task {
-                                    isLoading = true
-                                    switch result {
-                                    case .success(let authorization):
-                                        do {
-                                            try await authManager.handleSignInWithApple(authorization)
-                                        } catch {
-                                            print("Apple Sign-In error: \(error)")
-                                        }
-                                    case .failure(let error):
-                                        print("Apple Sign-In failed: \(error)")
-                                    }
-                                    isLoading = false
-                                }
-                            }
-                        )
-                        .signInWithAppleButtonStyle(.black)
-                        .frame(height: 50)
-                        
-                        // Google Sign In
-                        Button(action: {
+            VStack(spacing: 0) {
+                // Logo/Header
+                VStack(spacing: 8) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 60))
+                        .foregroundColor(.blue)
+                }
+                .padding(.top, 40)
+                .padding(.bottom, 20)
+                
+                // Mission Statement
+                VStack(spacing: 12) {
+                    Text("Nurtra was designed by clinicians and former binge eaters just like you. Our mission is to help everyone overcome binge eating.")
+                        .font(.body)
+                        .fontWeight(.medium)
+                        .foregroundColor(.primary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 32)
+                .padding(.bottom, 20)
+                
+                Spacer()
+                
+                // Call to Action
+                Text("Start Your Recovery!")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .padding(.bottom, 8)
+                
+                // Social Sign-In Buttons
+                VStack(spacing: 12) {
+                    // Apple Sign In
+                    SignInWithAppleButton(
+                        onRequest: { request in
+                            request.requestedScopes = [.fullName, .email]
+                            let nonce = authManager.startSignInWithApple()
+                            request.nonce = nonce
+                        },
+                        onCompletion: { result in
                             Task {
                                 isLoading = true
-                                do {
-                                    try await authManager.signInWithGoogle()
-                                } catch {
-                                    print("Google Sign-In error: \(error)")
+                                switch result {
+                                case .success(let authorization):
+                                    do {
+                                        try await authManager.handleSignInWithApple(authorization)
+                                    } catch {
+                                        print("Apple Sign-In error: \(error)")
+                                    }
+                                case .failure(let error):
+                                    print("Apple Sign-In failed: \(error)")
                                 }
                                 isLoading = false
                             }
-                        }) {
-                            HStack {
-                                Image(systemName: "globe")
-                                    .font(.title3)
-                                Text("Continue with Google")
-                                    .fontWeight(.semibold)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(Color.white)
-                            .foregroundColor(.black)
-                            .cornerRadius(8)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(Color.gray.opacity(0.3), lineWidth: 1)
-                            )
                         }
-                    }
-                    .padding(.horizontal)
+                    )
+                    .signInWithAppleButtonStyle(.black)
+                    .frame(height: 50)
                     
-                    // Divider
-                    HStack {
-                        Rectangle()
-                            .frame(height: 1)
-                            .foregroundColor(.gray.opacity(0.3))
-                        Text("or")
-                            .font(.subheadline)
-                            .foregroundColor(.gray)
-                            .padding(.horizontal, 8)
-                        Rectangle()
-                            .frame(height: 1)
-                            .foregroundColor(.gray.opacity(0.3))
-                    }
-                    .padding(.horizontal)
-                    
-                    // Email/Password Form
-                    VStack(spacing: 16) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Email")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                            TextField("Enter your email", text: $email)
-                                .textFieldStyle(.plain)
-                                .textContentType(.emailAddress)
-                                .autocapitalization(.none)
-                                .keyboardType(.emailAddress)
-                                .padding()
-                                .background(Color(.systemGray6))
-                                .cornerRadius(8)
-                        }
-                        
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Password")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                            SecureField("Enter your password", text: $password)
-                                .textFieldStyle(.plain)
-                                .textContentType(.password)
-                                .padding()
-                                .background(Color(.systemGray6))
-                                .cornerRadius(8)
-                        }
-                        
-                        HStack {
-                            Spacer()
-                            Button("Forgot Password?") {
-                                showForgotPassword = true
-                            }
-                            .font(.subheadline)
-                            .foregroundColor(.blue)
-                        }
-                    }
-                    .padding(.horizontal)
-                    
-                    // Error Message
-                    if let errorMessage = authManager.errorMessage {
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundColor(.red)
-                            .padding(.horizontal)
-                    }
-                    
-                    // Sign In Button
+                    // Google Sign In
                     Button(action: {
                         Task {
                             isLoading = true
                             do {
-                                try await authManager.signIn(email: email, password: password)
+                                try await authManager.signInWithGoogle()
                             } catch {
-                                print("Sign in error: \(error)")
+                                print("Google Sign-In error: \(error)")
                             }
                             isLoading = false
                         }
                     }) {
-                        if isLoading {
-                            ProgressView()
-                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
-                        } else {
-                            Text("Sign In")
+                        HStack {
+                            Image(systemName: "globe")
+                                .font(.title3)
+                            Text("Continue with Google")
                                 .fontWeight(.semibold)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
                         }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(Color.white)
+                        .foregroundColor(.black)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                        )
                     }
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(8)
-                    .disabled(email.isEmpty || password.isEmpty || isLoading)
-                    .opacity((email.isEmpty || password.isEmpty || isLoading) ? 0.6 : 1.0)
-                    .padding(.horizontal)
                     
-                    // Sign Up Link
-                    HStack {
-                        Text("Don't have an account?")
-                            .foregroundColor(.gray)
-                        Button("Sign Up") {
-                            showSignUp = true
+                    // Email Sign In
+                    Button(action: {
+                        showEmailAuth = true
+                    }) {
+                        HStack {
+                            Image(systemName: "envelope")
+                                .font(.title3)
+                            Text("Continue with Email")
+                                .fontWeight(.semibold)
                         }
-                        .fontWeight(.semibold)
-                        .foregroundColor(.blue)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(Color.white)
+                        .foregroundColor(.black)
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                        )
                     }
-                    .font(.subheadline)
-                    .padding(.top, 8)
                 }
+                .padding(.horizontal)
                 .padding(.bottom, 40)
             }
-            .navigationDestination(isPresented: $showSignUp) {
-                SignUpView()
-            }
-            .sheet(isPresented: $showForgotPassword) {
-                ForgotPasswordView()
+            .sheet(isPresented: $showEmailAuth) {
+                EmailAuthView()
             }
         }
     }

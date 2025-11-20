@@ -289,36 +289,60 @@ function buildUserContext(responses, userContext, userData = {}) {
   }
 
   // Basic onboarding information
-  if (responses.importanceReason && Array.isArray(responses.importanceReason)) {
-    contextParts.push(`Why recovery matters to them: ${responses.importanceReason.join(', ')}`);
-  }
-
-  if (responses.lifeWithoutBinge && Array.isArray(responses.lifeWithoutBinge)) {
-    contextParts.push(`Their vision without binge eating: ${responses.lifeWithoutBinge.join(', ')}`);
-  }
-
-  if (responses.whatMattersMost && Array.isArray(responses.whatMattersMost)) {
-    contextParts.push(`What matters most to them: ${responses.whatMattersMost.join(', ')}`);
-  }
-
-  if (responses.recoveryValues && Array.isArray(responses.recoveryValues)) {
-    contextParts.push(`Their recovery values: ${responses.recoveryValues.join(', ')}`);
-  }
-
-  if (responses.bingeTriggers && Array.isArray(responses.bingeTriggers)) {
-    contextParts.push(`Common triggers: ${responses.bingeTriggers.join(', ')}`);
-  }
-
-  if (responses.struggleDuration && Array.isArray(responses.struggleDuration)) {
-    contextParts.push(`How long they've been struggling: ${responses.struggleDuration.join(', ')}`);
-  }
-
   if (responses.bingeFrequency && Array.isArray(responses.bingeFrequency)) {
     contextParts.push(`Binge frequency: ${responses.bingeFrequency.join(', ')}`);
   }
 
-  if (responses.copingActivities && Array.isArray(responses.copingActivities)) {
-    contextParts.push(`Coping activities they can do: ${responses.copingActivities.join(', ')}`);
+  if (responses.habitsChange && Array.isArray(responses.habitsChange)) {
+    contextParts.push(`How their habits have changed: ${responses.habitsChange.join(', ')}`);
+  }
+
+  if (responses.firstStart && Array.isArray(responses.firstStart)) {
+    contextParts.push(`When they first started binge eating: ${responses.firstStart.join(', ')}`);
+  }
+
+  if (responses.controlEating && Array.isArray(responses.controlEating)) {
+    contextParts.push(`Control over eating: ${responses.controlEating.join(', ')}`);
+  }
+
+  if (responses.hideEating && Array.isArray(responses.hideEating)) {
+    contextParts.push(`Hiding eating behaviors: ${responses.hideEating.join(', ')}`);
+  }
+
+  if (responses.feelAfterBinge && Array.isArray(responses.feelAfterBinge)) {
+    contextParts.push(`Feelings after binges: ${responses.feelAfterBinge.join(', ')}`);
+  }
+
+  if (responses.avoidSocial && Array.isArray(responses.avoidSocial)) {
+    contextParts.push(`Avoiding social situations: ${responses.avoidSocial.join(', ')}`);
+  }
+
+  if (responses.emotionsPrecede && Array.isArray(responses.emotionsPrecede)) {
+    contextParts.push(`Emotions/situations that precede binges: ${responses.emotionsPrecede.join(', ')}`);
+  }
+
+  if (responses.foodsEnvironments && Array.isArray(responses.foodsEnvironments)) {
+    contextParts.push(`Foods/environments that trigger binges: ${responses.foodsEnvironments.join(', ')}`);
+  }
+
+  if (responses.moodConnection && Array.isArray(responses.moodConnection)) {
+    contextParts.push(`Connection between mood and eating: ${responses.moodConnection.join(', ')}`);
+  }
+
+  if (responses.thinkingAboutFood && Array.isArray(responses.thinkingAboutFood)) {
+    contextParts.push(`Thinking about food/dieting/body image: ${responses.thinkingAboutFood.join(', ')}`);
+  }
+
+  if (responses.compensationMethods && Array.isArray(responses.compensationMethods)) {
+    contextParts.push(`Compensation methods used: ${responses.compensationMethods.join(', ')}`);
+  }
+
+  if (responses.healthProblems && Array.isArray(responses.healthProblems)) {
+    contextParts.push(`Health problems related to eating: ${responses.healthProblems.join(', ')}`);
+  }
+
+  if (responses.spendingExcessive && Array.isArray(responses.spendingExcessive)) {
+    contextParts.push(`Spending on binging: ${responses.spendingExcessive.join(', ')}`);
   }
 
   // Current progress and achievements
