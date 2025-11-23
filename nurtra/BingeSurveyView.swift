@@ -219,22 +219,25 @@ struct BingeSurveyView: View {
         )
         
         do {
-            // Check if this is the first survey BEFORE saving
-            let isFirstSurvey = !authManager.hasCompletedFirstBingeSurvey
+            // Check Firestore to see if this is the first survey (source of truth)
+            let wasFirstSurvey = try await !firestoreManager.checkFirstBingeSurveyCompleted()
             print("📝 [BingeSurveyView] Submitting survey...")
-            print("   isFirstSurvey: \(isFirstSurvey)")
-            print("   hasCompletedFirstBingeSurvey (before): \(authManager.hasCompletedFirstBingeSurvey)")
+            print("   wasFirstSurvey (from Firestore): \(wasFirstSurvey)")
+            print("   hasCompletedFirstBingeSurvey (local state): \(authManager.hasCompletedFirstBingeSurvey)")
             print("   isSubscribed: \(subscriptionManager.isSubscribed)")
             
-            // Save to Firestore
+            // Save to Firestore (this will mark it as first survey if it is)
             try await firestoreManager.saveBingeSurvey(responses: responses)
             print("✅ [BingeSurveyView] Survey saved to Firestore")
             
-            // Update local auth manager state
-            if isFirstSurvey {
+            // Refresh status from Firestore to ensure local state is in sync
+            await authManager.refreshFirstBingeSurveyStatus()
+            print("✅ [BingeSurveyView] Refreshed binge survey status from Firestore")
+            print("   hasCompletedFirstBingeSurvey (after refresh): \(authManager.hasCompletedFirstBingeSurvey)")
+            
+            // Update local auth manager state if this was the first survey
+            if wasFirstSurvey {
                 print("🎯 [BingeSurveyView] First binge survey completed!")
-                authManager.markFirstBingeSurveyComplete()
-                print("✅ [BingeSurveyView] Marked first binge survey as complete")
                 print("   PaywallBlockerView will be shown by ContentView")
                 
                 // Don't trigger paywall here - let PaywallBlockerView handle it

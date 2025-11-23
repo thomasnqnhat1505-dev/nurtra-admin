@@ -14,6 +14,7 @@ struct CravingView: View {
     @EnvironmentObject var timerManager: TimerManager
     @EnvironmentObject var authManager: AuthenticationManager
     @EnvironmentObject var subscriptionManager: SubscriptionManager
+    @EnvironmentObject var experienceManager: ExperienceManager
     @Environment(\.dismiss) var dismiss
     @State private var showSurvey = false
     @StateObject private var firestoreManager = FirestoreManager()
@@ -421,7 +422,12 @@ struct CravingView: View {
                         impactFeedback.impactOccurred()
                         
                         Task {
+                            // Increment overcome count
                             await authManager.incrementOvercomeCount()
+                            
+                            // Award 10 XP for overcoming a craving
+                            await experienceManager.addXP(10)
+                            
                             dismiss()
                         }
                     }) {
@@ -520,6 +526,12 @@ struct CravingView: View {
             }
             .hidden()
             .frame(width: 0, height: 0)
+            
+            // Level up notification overlay
+            if experienceManager.showLevelUp {
+                LevelUpView(level: experienceManager.newLevel, isPresented: $experienceManager.showLevelUp)
+                    .transition(.opacity)
+            }
         }
         .navigationBarBackButtonHidden(true)
     }
@@ -541,5 +553,6 @@ struct PressableButtonStyle: ButtonStyle {
             .environmentObject(TimerManager())
             .environmentObject(AuthenticationManager())
             .environmentObject(SubscriptionManager())
+            .environmentObject(ExperienceManager())
     }
 }

@@ -20,6 +20,7 @@ struct OnboardingSurveyView: View {
     @State private var showSignOutConfirmation = false
     @State private var analyzingProgress: Double = 0.0
     @State private var showAnalyzingResults = false
+    @State private var personalizationSkipped = false
     
     // Focus for text fields
     private enum FocusedField: Hashable {
@@ -125,6 +126,18 @@ struct OnboardingSurveyView: View {
                     Spacer()
                     
                     Menu {
+                        if step == 8 {
+                            Button(action: {
+                                personalizationSkipped = true
+                                Task {
+                                    await submitSurvey()
+                                }
+                            }) {
+                                Label("Skip Personalization", systemImage: "forward.fill")
+                            }
+                            .disabled(isLoading)
+                        }
+                        
                         Button(role: .destructive, action: {
                             showSignOutConfirmation = true
                         }) {
@@ -358,6 +371,7 @@ struct OnboardingSurveyView: View {
                     .buttonStyle(PrimaryCapsuleStyle())
                 } else if step == 20 {
                     Button(action: {
+                        personalizationSkipped = false
                         Task {
                             await startPersonalization()
                         }
@@ -379,7 +393,23 @@ struct OnboardingSurveyView: View {
                     .buttonStyle(PrimaryCapsuleStyle())
                 } else if step == 23 {
                     Button(action: {
+                        // Mark onboarding as complete
                         authManager.markOnboardingComplete()
+                        // Immediately mark first binge survey as complete (local state)
+                        // This ensures the flag is set regardless of any other operations
+                        authManager.markFirstBingeSurveyComplete()
+                        print("✅ [OnboardingSurveyView] Complete Setup clicked - marked first binge survey as complete (local)")
+                        
+                        // Save to Firestore in the background (non-blocking)
+                        Task {
+                            do {
+                                try await firestoreManager.markFirstBingeSurveyCompleted()
+                                print("✅ [OnboardingSurveyView] First binge survey marked as complete in Firestore")
+                            } catch {
+                                print("⚠️ [OnboardingSurveyView] Failed to save first binge survey status to Firestore: \(error.localizedDescription)")
+                                // Local state is already set, so the app will continue to work
+                            }
+                        }
                     }) {
                         Text("Complete Setup")
                             .fontWeight(.semibold)
@@ -577,14 +607,31 @@ struct OnboardingSurveyView: View {
             personalizationProgress = 0.0
             personalizationCompleted = 0
             personalizationTotal = 10
+            isLoading = false
+            
+            // Check if skipped before showing loading screen
+            guard !personalizationSkipped else {
+                // Already skipped, move directly to next step
+                surveySubmitted = true
+                withAnimation { step = 9 }
+                return
+            }
+            
+            // Show personalization loading screen
+            withAnimation {
+                showPersonalizationLoading = true
+            }
             
             // Generate motivational quotes and audio with progress tracking
             let quoteService = QuoteGenerationService(firestoreManager: firestoreManager)
             await quoteService.generateAndSaveQuotes(from: responses) { completed, total in
                 Task { @MainActor in
-                    self.personalizationCompleted = completed
-                    self.personalizationTotal = total
-                    self.personalizationProgress = Double(completed) / Double(total)
+                    // Only update if not skipped
+                    if !self.personalizationSkipped {
+                        self.personalizationCompleted = completed
+                        self.personalizationTotal = total
+                        self.personalizationProgress = Double(completed) / Double(total)
+                    }
                 }
             }
             
@@ -593,6 +640,17 @@ struct OnboardingSurveyView: View {
             // Mark survey as submitted and move to app blocking explanation
             surveySubmitted = true
             withAnimation { step = 22 }
+            
+            // Hide loading screen and move to next step (only if not already skipped)
+            if !personalizationSkipped {
+                withAnimation {
+                    showPersonalizationLoading = false
+                }
+                
+                // Mark survey as submitted and move to explanation screen
+                surveySubmitted = true
+                withAnimation { step = 9 }
+            }
             
         } catch {
             print("Error saving onboarding survey: \(error)")
@@ -712,6 +770,19 @@ struct OnboardingSurveyView: View {
             }
             .padding()
         }
+    }
+    
+    private func skipPersonalization() {
+        personalizationSkipped = true
+        
+        // Hide loading screen and move to next step
+        withAnimation {
+            showPersonalizationLoading = false
+        }
+        
+        // Mark survey as submitted and move to explanation screen
+        surveySubmitted = true
+        withAnimation { step = 9 }
     }
     
     @ViewBuilder
