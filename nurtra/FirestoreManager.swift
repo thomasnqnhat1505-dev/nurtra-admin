@@ -26,15 +26,20 @@ class FirestoreManager: ObservableObject {
             "onboardingCompleted": true,
             "onboardingCompletedAt": Timestamp(date: Date()),
             "onboardingResponses": [
-                "struggleDuration": responses.struggleDuration,
                 "bingeFrequency": responses.bingeFrequency,
-                "importanceReason": responses.importanceReason,
-                "lifeWithoutBinge": responses.lifeWithoutBinge,
-                "bingeThoughts": responses.bingeThoughts,
-                "bingeTriggers": responses.bingeTriggers,
-                "copingActivities": responses.copingActivities,
-                "whatMattersMost": responses.whatMattersMost,
-                "recoveryValues": responses.recoveryValues
+                "habitsChange": responses.habitsChange,
+                "firstStart": responses.firstStart,
+                "controlEating": responses.controlEating,
+                "hideEating": responses.hideEating,
+                "feelAfterBinge": responses.feelAfterBinge,
+                "avoidSocial": responses.avoidSocial,
+                "emotionsPrecede": responses.emotionsPrecede,
+                "foodsEnvironments": responses.foodsEnvironments,
+                "moodConnection": responses.moodConnection,
+                "thinkingAboutFood": responses.thinkingAboutFood,
+                "compensationMethods": responses.compensationMethods,
+                "healthProblems": responses.healthProblems,
+                "spendingExcessive": responses.spendingExcessive
             ]
         ]
         
@@ -423,15 +428,20 @@ class FirestoreManager: ObservableObject {
 // MARK: - Data Models
 
 struct OnboardingSurveyResponses {
-    let struggleDuration: [String]
     let bingeFrequency: [String]
-    let importanceReason: [String]
-    let lifeWithoutBinge: [String]
-    let bingeThoughts: [String]
-    let bingeTriggers: [String]
-    let copingActivities: [String]
-    let whatMattersMost: [String]
-    let recoveryValues: [String]
+    let habitsChange: [String]
+    let firstStart: [String]
+    let controlEating: [String]
+    let hideEating: [String]
+    let feelAfterBinge: [String]
+    let avoidSocial: [String]
+    let emotionsPrecede: [String]
+    let foodsEnvironments: [String]
+    let moodConnection: [String]
+    let thinkingAboutFood: [String]
+    let compensationMethods: [String]
+    let healthProblems: [String]
+    let spendingExcessive: [String]
 }
 
 struct BingeSurveyResponses {

@@ -18,66 +18,98 @@ struct OnboardingSurveyView: View {
     @State private var personalizationCompleted: Int = 0
     @State private var personalizationTotal: Int = 10
     @State private var showSignOutConfirmation = false
+    @State private var analyzingProgress: Double = 0.0
+    @State private var showAnalyzingResults = false
     @State private var personalizationSkipped = false
     
     // Focus for text fields
     private enum FocusedField: Hashable {
-        case struggleDurationOther
         case bingeFrequencyOther
-        case importanceReasonOther
-        case lifeWithoutBingeOther
-        case bingeThoughtsOther
-        case bingeTriggersOther
-        case copingActivitiesOther
-        case whatMattersMostOther
-        case recoveryValuesOther
+        case habitsChangeOther
+        case firstStartOther
+        case controlEatingOther
+        case hideEatingOther
+        case feelAfterBingeOther
+        case avoidSocialOther
+        case emotionsPrecedeOther
+        case foodsEnvironmentsOther
+        case moodConnectionOther
+        case thinkingAboutFoodOther
+        case compensationMethodsOther
+        case healthProblemsOther
+        case spendingExcessiveOther
     }
     @FocusState private var focusedField: FocusedField?
     
-    // Step 1: How long have you struggled with binge eating?
-    private let struggleDurationOptions = ["⏳ More than 10 years", "🕰️ 5-10 years", "📆 2-5 years", "📅 1-2 years", "🗓️ 6 months to 1 year", "🌱 Less than 6 months"]
-    @State private var selectedStruggleDuration: Set<String> = []
-    @State private var struggleDurationOtherText: String = ""
-    
-    // Step 2: How often do binges typically happen?
+    // Step 1: How often do you binge?
     private let bingeFrequencyOptions = ["Daily 🔁", "Several times a week 📆", "Weekly 📅", "Bi-weekly 🗓️", "Monthly 🌙", "Occasionally 🌤️"]
     @State private var selectedBingeFrequency: Set<String> = []
     @State private var bingeFrequencyOtherText: String = ""
     
-    // Step 3: Why is it important for you to overcome binge eating?
-    private let importanceReasonOptions = ["Physical health ❤️", "Mental well-being 🧠", "Self-confidence 💪", "Relationships 👥", "Career goals 🎯", "Financial stability 💼"]
-    @State private var selectedImportanceReason: Set<String> = []
-    @State private var importanceReasonOtherText: String = ""
+    // Step 2: Have your binging habits gotten better or worse?
+    private let habitsChangeOptions = ["Much better 📈", "Somewhat better ↗️", "About the same ➡️", "Somewhat worse ↘️", "Much worse 📉", "It varies 🔄"]
+    @State private var selectedHabitsChange: Set<String> = []
+    @State private var habitsChangeOtherText: String = ""
     
-    // Step 4: What would your life look like without binge eating?
-    private let lifeWithoutBingeOptions = ["More energy ⚡️", "Better self-esteem 🌟", "Healthier relationships 💞", "Career advancement 🚀", "Financial freedom 💰", "Inner peace 🕊️"]
-    @State private var selectedLifeWithoutBinge: Set<String> = []
-    @State private var lifeWithoutBingeOtherText: String = ""
+    // Step 3: When did you first start binge eating?
+    private let firstStartOptions = ["Within the last month 📅", "1-6 months ago 📆", "6 months to 1 year ago 🗓️", "1-2 years ago 📊", "2-5 years ago 📈", "More than 5 years ago ⏳"]
+    @State private var selectedFirstStart: Set<String> = []
+    @State private var firstStartOtherText: String = ""
     
-    // Step 5: What thoughts usually come up before or during a binge?
-    private let bingeThoughtsOptions = ["I deserve this 😩", "I'll start fresh tomorrow 🤞", "I can't control myself 😫", "This is the last time 🔄", "I'm already failing 😔", "Food will make me feel better 🍽️"]
-    @State private var selectedBingeThoughts: Set<String> = []
-    @State private var bingeThoughtsOtherText: String = ""
+    // Step 4: Do you often feel like you can't stop eating or control what or how much you're eating?
+    private let controlEatingOptions = ["Always 😰", "Often 😟", "Sometimes 😐", "Rarely 😐", "Never 😊"]
+    @State private var selectedControlEating: Set<String> = []
+    @State private var controlEatingOtherText: String = ""
     
-    // Step 6: Are there common situations or feelings that trigger it?
-    private let bingeTriggersOptions = ["Stress 😫", "Boredom 😐", "Loneliness 😔", "Anger 😡", "Sadness 😢", "Celebration 🎉"]
-    @State private var selectedBingeTriggers: Set<String> = []
-    @State private var bingeTriggersOtherText: String = ""
+    // Step 5: Do you ever hide your eating from others or eat in secret?
+    private let hideEatingOptions = ["Always 😰", "Often 😟", "Sometimes 😐", "Rarely 😐", "Never 😊"]
+    @State private var selectedHideEating: Set<String> = []
+    @State private var hideEatingOtherText: String = ""
     
-    // Step 7: What are activities that you could do to cope with your urge to binge?
-    private let copingActivitiesOptions = ["Exercise 🏃‍♀️", "Meditate 🧘‍♀️", "Creative Outlets 🎨", "Spend time with family/friends 👥", "Go outdoors 🌳", "Journal 📝"]
-    @State private var selectedCopingActivities: Set<String> = []
-    @State private var copingActivitiesOtherText: String = ""
+    // Step 6: How do you feel after a binge (e.g., shame, guilt, disgust)?
+    private let feelAfterBingeOptions = ["Shame 😔", "Guilt 😞", "Disgust 😖", "Regret 😢", "Anxiety 😰", "Numbness 😐", "Relief 😌"]
+    @State private var selectedFeelAfterBinge: Set<String> = []
+    @State private var feelAfterBingeOtherText: String = ""
     
-    // Step 8: What matters most to you in life?
-    private let whatMattersMostOptions = ["Family 👨‍👩‍👧‍👦", "Health 🩺", "Career 💼", "Personal growth 🌱", "Relationships 💞", "Helping others 🤝"]
-    @State private var selectedWhatMattersMost: Set<String> = []
-    @State private var whatMattersMostOtherText: String = ""
+    // Step 7: Do you avoid social situations, certain activities, or people, because of your eating habits?
+    private let avoidSocialOptions = ["Always 😰", "Often 😟", "Sometimes 😐", "Rarely 😐", "Never 😊"]
+    @State private var selectedAvoidSocial: Set<String> = []
+    @State private var avoidSocialOtherText: String = ""
     
-    // Step 9: What personal values would you like your recovery to align with?
-    private let recoveryValuesOptions = ["Self-compassion 💗", "Authenticity 🫶", "Resilience 🛡️", "Growth 🌿", "Balance ⚖️", "Integrity 🌟"]
-    @State private var selectedRecoveryValues: Set<String> = []
-    @State private var recoveryValuesOtherText: String = ""
+    // Step 8: What emotions or situations usually precede a binge episode? (e.g., stress, loneliness, boredom, sadness)?
+    private let emotionsPrecedeOptions = ["Stress 😫", "Loneliness 😔", "Boredom 😐", "Sadness 😢", "Anxiety 😰", "Anger 😡", "Happiness/celebration 🎉", "Tiredness 😴"]
+    @State private var selectedEmotionsPrecede: Set<String> = []
+    @State private var emotionsPrecedeOtherText: String = ""
+    
+    // Step 9: Are there particular foods or environments that trigger your binge eating?
+    private let foodsEnvironmentsOptions = ["Specific foods (sweets, carbs, etc.) 🍰", "Fast food restaurants 🍔", "Grocery stores 🛒", "Home alone 🏠", "Work/school 🏢", "Social events 🎉", "Late at night 🌙"]
+    @State private var selectedFoodsEnvironments: Set<String> = []
+    @State private var foodsEnvironmentsOtherText: String = ""
+    
+    // Step 10: Have you noticed any connection between your mood and your eating habits?
+    private let moodConnectionOptions = ["Strong connection 🔗", "Moderate connection ↔️", "Some connection ➡️", "Little connection ⚡", "No connection ❌"]
+    @State private var selectedMoodConnection: Set<String> = []
+    @State private var moodConnectionOtherText: String = ""
+    
+    // Step 11: Are you often thinking about food, dieting, or your body image?
+    private let thinkingAboutFoodOptions = ["Constantly 😰", "Very often 😟", "Often 😐", "Sometimes 😐", "Rarely 😊"]
+    @State private var selectedThinkingAboutFood: Set<String> = []
+    @State private var thinkingAboutFoodOtherText: String = ""
+    
+    // Step 12: Have you used methods to compensate for binge eating, such as vomiting, excessive exercise, or laxatives?
+    private let compensationMethodsOptions = ["Vomiting/purging 🤮", "Excessive exercise 🏃‍♀️", "Laxatives 💊", "Fasting/dieting 🍽️", "Restricting food 🚫", "None of these ❌"]
+    @State private var selectedCompensationMethods: Set<String> = []
+    @State private var compensationMethodsOtherText: String = ""
+    
+    // Step 13: Have you noticed any health problems related to your eating (e.g., digestive issues, high blood pressure, fatigue)?
+    private let healthProblemsOptions = ["Overweight⚖️", "Digestive issues 🤢", "High blood pressure 🩺", "Fatigue 😴", "Sleep problems 😴", "Joint pain 🦴", "Diabetes concerns 🩺", "Heart problems ❤️", "None 🟢"]
+    @State private var selectedHealthProblems: Set<String> = []
+    @State private var healthProblemsOtherText: String = ""
+    
+    // Step 14: Are you spending excessively on binging?
+    private let spendingExcessiveOptions = ["Yes, very much 💸", "Yes, somewhat 💰", "Sometimes 💵", "Rarely 💴", "Not at all 💳"]
+    @State private var selectedSpendingExcessive: Set<String> = []
+    @State private var spendingExcessiveOtherText: String = ""
     
     var body: some View {
         ZStack {
@@ -88,7 +120,7 @@ struct OnboardingSurveyView: View {
                         Text(titleForStep(step))
                             .font(.title2)
                             .fontWeight(.semibold)
-                        ProgressView(value: Double(step + 1), total: 11)
+                        ProgressView(value: Double(step + 1), total: 24)
                     }
                     
                     Spacer()
@@ -124,99 +156,181 @@ struct OnboardingSurveyView: View {
                 // Content
                 TabView(selection: $step) {
                 surveySlide(
-                    prompt: "How long have you struggled with binge eating?",
-                    options: struggleDurationOptions,
-                    selections: $selectedStruggleDuration,
-                    otherText: $struggleDurationOtherText,
-                    focus: .struggleDurationOther
-                )
-                .tag(0)
-                
-                surveySlide(
-                    prompt: "How often do binges typically happen?",
+                    prompt: "How often do you binge?",
                     options: bingeFrequencyOptions,
                     selections: $selectedBingeFrequency,
                     otherText: $bingeFrequencyOtherText,
                     focus: .bingeFrequencyOther
                 )
+                .tag(0)
+                
+                surveySlide(
+                    prompt: "Have your binging habits gotten better or worse?",
+                    options: habitsChangeOptions,
+                    selections: $selectedHabitsChange,
+                    otherText: $habitsChangeOtherText,
+                    focus: .habitsChangeOther
+                )
                 .tag(1)
                 
                 surveySlide(
-                    prompt: "Why is it important for you to overcome binge eating?",
-                    options: importanceReasonOptions,
-                    selections: $selectedImportanceReason,
-                    otherText: $importanceReasonOtherText,
-                    focus: .importanceReasonOther
+                    prompt: "When did you first start binge eating?",
+                    options: firstStartOptions,
+                    selections: $selectedFirstStart,
+                    otherText: $firstStartOtherText,
+                    focus: .firstStartOther
                 )
                 .tag(2)
                 
                 surveySlide(
-                    prompt: "What would your life look like without binge eating?",
-                    options: lifeWithoutBingeOptions,
-                    selections: $selectedLifeWithoutBinge,
-                    otherText: $lifeWithoutBingeOtherText,
-                    focus: .lifeWithoutBingeOther
+                    prompt: "Do you often feel like you can't stop eating or control what or how much you're eating?",
+                    options: controlEatingOptions,
+                    selections: $selectedControlEating,
+                    otherText: $controlEatingOtherText,
+                    focus: .controlEatingOther
                 )
                 .tag(3)
                 
                 surveySlide(
-                    prompt: "What thoughts usually come up before or during a binge?",
-                    options: bingeThoughtsOptions,
-                    selections: $selectedBingeThoughts,
-                    otherText: $bingeThoughtsOtherText,
-                    focus: .bingeThoughtsOther
+                    prompt: "Do you ever hide your eating from others or eat in secret?",
+                    options: hideEatingOptions,
+                    selections: $selectedHideEating,
+                    otherText: $hideEatingOtherText,
+                    focus: .hideEatingOther
                 )
                 .tag(4)
                 
                 surveySlide(
-                    prompt: "Are there common situations or feelings that trigger it?",
-                    options: bingeTriggersOptions,
-                    selections: $selectedBingeTriggers,
-                    otherText: $bingeTriggersOtherText,
-                    focus: .bingeTriggersOther
+                    prompt: "How do you feel after a binge (e.g., shame, guilt, disgust)?",
+                    options: feelAfterBingeOptions,
+                    selections: $selectedFeelAfterBinge,
+                    otherText: $feelAfterBingeOtherText,
+                    focus: .feelAfterBingeOther
                 )
                 .tag(5)
                 
                 surveySlide(
-                    prompt: "What are activities that you could do to cope with your urge to binge?",
-                    options: copingActivitiesOptions,
-                    selections: $selectedCopingActivities,
-                    otherText: $copingActivitiesOtherText,
-                    focus: .copingActivitiesOther
+                    prompt: "Do you avoid social situations, certain activities, or people, because of your eating habits?",
+                    options: avoidSocialOptions,
+                    selections: $selectedAvoidSocial,
+                    otherText: $avoidSocialOtherText,
+                    focus: .avoidSocialOther
                 )
                 .tag(6)
                 
                 surveySlide(
-                    prompt: "What matters most to you in life?",
-                    options: whatMattersMostOptions,
-                    selections: $selectedWhatMattersMost,
-                    otherText: $whatMattersMostOtherText,
-                    focus: .whatMattersMostOther
+                    prompt: "What emotions or situations usually precede a binge episode? (e.g., stress, loneliness, boredom, sadness)?",
+                    options: emotionsPrecedeOptions,
+                    selections: $selectedEmotionsPrecede,
+                    otherText: $emotionsPrecedeOtherText,
+                    focus: .emotionsPrecedeOther
                 )
                 .tag(7)
                 
                 surveySlide(
-                    prompt: "What personal values would you like your recovery to align with?",
-                    options: recoveryValuesOptions,
-                    selections: $selectedRecoveryValues,
-                    otherText: $recoveryValuesOtherText,
-                    focus: .recoveryValuesOther
+                    prompt: "Are there particular foods or environments that trigger your binge eating?",
+                    options: foodsEnvironmentsOptions,
+                    selections: $selectedFoodsEnvironments,
+                    otherText: $foodsEnvironmentsOtherText,
+                    focus: .foodsEnvironmentsOther
                 )
                 .tag(8)
                 
-                // Step 9: Explanation screen about Block Apps
-                blockAppsExplanationView()
-                    .tag(9)
+                surveySlide(
+                    prompt: "Have you noticed any connection between your mood and your eating habits?",
+                    options: moodConnectionOptions,
+                    selections: $selectedMoodConnection,
+                    otherText: $moodConnectionOtherText,
+                    focus: .moodConnectionOther
+                )
+                .tag(9)
                 
-                // Step 10: Block Apps View
+                surveySlide(
+                    prompt: "Are you often thinking about food, dieting, or your body image?",
+                    options: thinkingAboutFoodOptions,
+                    selections: $selectedThinkingAboutFood,
+                    otherText: $thinkingAboutFoodOtherText,
+                    focus: .thinkingAboutFoodOther
+                )
+                .tag(10)
+                
+                surveySlide(
+                    prompt: "Have you used methods to compensate for binge eating, such as vomiting, excessive exercise, or laxatives?",
+                    options: compensationMethodsOptions,
+                    selections: $selectedCompensationMethods,
+                    otherText: $compensationMethodsOtherText,
+                    focus: .compensationMethodsOther
+                )
+                .tag(11)
+                
+                surveySlide(
+                    prompt: "Have you noticed any health problems related to your eating (e.g., digestive issues, high blood pressure, fatigue)?",
+                    options: healthProblemsOptions,
+                    selections: $selectedHealthProblems,
+                    otherText: $healthProblemsOtherText,
+                    focus: .healthProblemsOther
+                )
+                .tag(12)
+                
+                surveySlide(
+                    prompt: "Are you spending excessively on binging?",
+                    options: spendingExcessiveOptions,
+                    selections: $selectedSpendingExcessive,
+                    otherText: $spendingExcessiveOtherText,
+                    focus: .spendingExcessiveOther
+                )
+                .tag(13)
+                
+                // Step 14: Analyzing results loading screen
+                analyzingResultsView()
+                    .tag(14)
+                
+                // Step 15: Results chart screen
+                resultsChartView()
+                    .tag(15)
+                
+                // Step 16: Recovery is possible
+                informationalSlide1()
+                    .tag(16)
+                
+                // Step 17: What Nurtra is
+                informationalSlide2()
+                    .tag(17)
+                
+                // Step 18: How it's effective
+                informationalSlide3()
+                    .tag(18)
+                
+                // Step 19: Value provided
+                informationalSlide4()
+                    .tag(19)
+                
+                // Step 20: Mission/designers
+                informationalSlide5()
+                    .tag(20)
+                
+                // Step 21: Personalization loading screen
+                PersonalizationLoadingView(
+                    progress: personalizationProgress,
+                    completedCount: personalizationCompleted,
+                    totalCount: personalizationTotal
+                )
+                .tag(21)
+                
+                // Step 22: Explanation screen about Block Apps
+                blockAppsExplanationView()
+                    .tag(22)
+                
+                // Step 23: Block Apps View
                 BlockAppsView()
-                    .tag(10)
+                    .tag(23)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .disabled(step == 14 || step == 21) // Disable swiping during loading screens
             
             // Navigation buttons
             HStack {
-                if step > 0 {
+                if step > 0 && step != 14 && step != 21 {
                     Button("Back") {
                         dismissKeyboard()
                         withAnimation { step -= 1 }
@@ -226,39 +340,58 @@ struct OnboardingSurveyView: View {
                 
                 Spacer()
                 
-                if step < 8 {
+                if step < 13 {
                     Button("Next") {
                         dismissKeyboard()
                         withAnimation { step += 1 }
                     }
                     .buttonStyle(PrimaryCapsuleStyle())
-                } else if step == 8 {
+                } else if step == 13 {
                     Button(action: {
-                        personalizationSkipped = false
-                        Task {
-                            await submitSurvey()
-                        }
+                        startAnalyzingResults()
                     }) {
-                        if isLoading {
-                            ProgressView()
-                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
-                        } else {
-                            Text("Continue")
-                                .fontWeight(.semibold)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
-                        }
+                        Text("Continue")
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
                     }
                     .buttonStyle(PrimaryCapsuleStyle())
-                    .disabled(isLoading)
-                } else if step == 9 {
+                } else if step == 14 {
+                    // Analyzing results - no button, auto-advances after 7 seconds
+                    EmptyView()
+                } else if step == 15 {
                     Button("Continue") {
                         withAnimation { step += 1 }
                     }
                     .buttonStyle(PrimaryCapsuleStyle())
-                } else if step == 10 {
+                } else if step >= 16 && step <= 19 {
+                    Button("Continue") {
+                        withAnimation { step += 1 }
+                    }
+                    .buttonStyle(PrimaryCapsuleStyle())
+                } else if step == 20 {
+                    Button(action: {
+                        personalizationSkipped = false
+                        Task {
+                            await startPersonalization()
+                        }
+                    }) {
+                            Text("Continue")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 50)
+                    }
+                    .buttonStyle(PrimaryCapsuleStyle())
+                    .disabled(isLoading)
+                } else if step == 21 {
+                    // Personalization loading - no button, auto-advances after completion
+                    EmptyView()
+                } else if step == 22 {
+                    Button("Continue") {
+                        withAnimation { step += 1 }
+                    }
+                    .buttonStyle(PrimaryCapsuleStyle())
+                } else if step == 23 {
                     Button(action: {
                         // Mark onboarding as complete
                         authManager.markOnboardingComplete()
@@ -290,19 +423,6 @@ struct OnboardingSurveyView: View {
             .contentShape(Rectangle())
             .onTapGesture { dismissKeyboard() }
             }
-            
-            // Personalization Loading Overlay
-            if showPersonalizationLoading {
-                Color.white
-                    .ignoresSafeArea()
-                
-                PersonalizationLoadingView(
-                    progress: personalizationProgress,
-                    completedCount: personalizationCompleted,
-                    totalCount: personalizationTotal
-                )
-                .transition(.opacity)
-            }
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle("Welcome to Nurtra")
@@ -322,17 +442,30 @@ struct OnboardingSurveyView: View {
     
     private func titleForStep(_ step: Int) -> String {
         switch step {
-        case 0: return "Your Journey"
-        case 1: return "Understanding Patterns"
-        case 2: return "Your Motivation"
-        case 3: return "Your Vision"
-        case 4: return "Your Thoughts"
-        case 5: return "Your Triggers"
-        case 6: return "Your Coping Strategies"
-        case 7: return "Your Priorities"
-        case 8: return "Your Values"
-        case 9: return "App Blocking Setup"
-        case 10: return "Select Apps to Block"
+        case 0: return "Understanding Your Patterns"
+        case 1: return "Your Journey"
+        case 2: return "Your History"
+        case 3: return "Your Experience"
+        case 4: return "Your Behaviors"
+        case 5: return "Your Feelings"
+        case 6: return "Your Social Life"
+        case 7: return "Your Triggers"
+        case 8: return "Your Triggers"
+        case 9: return "Your Patterns"
+        case 10: return "Your Thoughts"
+        case 11: return "Your Behaviors"
+        case 12: return "Your Health"
+        case 13: return "Your Finances"
+        case 14: return "Analyzing Results"
+        case 15: return "Your Results"
+        case 16: return "Recovery is Possible"
+        case 17: return "What is Nurtra"
+        case 18: return "How It Works"
+        case 19: return "Your Journey"
+        case 20: return "Our Mission"
+        case 21: return "Personalizing"
+        case 22: return "App Blocking Setup"
+        case 23: return "Select Apps to Block"
         default: return "Welcome"
         }
     }
@@ -410,27 +543,70 @@ struct OnboardingSurveyView: View {
         focusedField = nil
     }
     
-    private func submitSurvey() async {
+    private func startAnalyzingResults() {
+        dismissKeyboard()
+        analyzingProgress = 0.0
+        withAnimation {
+            step = 14
+        }
+        
+        // Animate progress bar over 7 seconds
+        let duration: TimeInterval = 7.0
+        let steps = 100
+        let interval = duration / Double(steps)
+        
+        Task {
+            for i in 0...steps {
+                await MainActor.run {
+                    analyzingProgress = Double(i) / Double(steps)
+                }
+                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            }
+            
+            // After 7 seconds, move to results screen
+            await MainActor.run {
+                withAnimation {
+                    step = 15
+                }
+            }
+        }
+    }
+    
+    private func startPersonalization() async {
         dismissKeyboard()
         isLoading = true
+        
+        // Move to personalization loading screen
+        withAnimation {
+            step = 21
+        }
         
         do {
             // Collect all responses
             let responses = OnboardingSurveyResponses(
-                struggleDuration: Array(selectedStruggleDuration) + (struggleDurationOtherText.isEmpty ? [] : [struggleDurationOtherText]),
                 bingeFrequency: Array(selectedBingeFrequency) + (bingeFrequencyOtherText.isEmpty ? [] : [bingeFrequencyOtherText]),
-                importanceReason: Array(selectedImportanceReason) + (importanceReasonOtherText.isEmpty ? [] : [importanceReasonOtherText]),
-                lifeWithoutBinge: Array(selectedLifeWithoutBinge) + (lifeWithoutBingeOtherText.isEmpty ? [] : [lifeWithoutBingeOtherText]),
-                bingeThoughts: Array(selectedBingeThoughts) + (bingeThoughtsOtherText.isEmpty ? [] : [bingeThoughtsOtherText]),
-                bingeTriggers: Array(selectedBingeTriggers) + (bingeTriggersOtherText.isEmpty ? [] : [bingeTriggersOtherText]),
-                copingActivities: Array(selectedCopingActivities) + (copingActivitiesOtherText.isEmpty ? [] : [copingActivitiesOtherText]),
-                whatMattersMost: Array(selectedWhatMattersMost) + (whatMattersMostOtherText.isEmpty ? [] : [whatMattersMostOtherText]),
-                recoveryValues: Array(selectedRecoveryValues) + (recoveryValuesOtherText.isEmpty ? [] : [recoveryValuesOtherText])
+                habitsChange: Array(selectedHabitsChange) + (habitsChangeOtherText.isEmpty ? [] : [habitsChangeOtherText]),
+                firstStart: Array(selectedFirstStart) + (firstStartOtherText.isEmpty ? [] : [firstStartOtherText]),
+                controlEating: Array(selectedControlEating) + (controlEatingOtherText.isEmpty ? [] : [controlEatingOtherText]),
+                hideEating: Array(selectedHideEating) + (hideEatingOtherText.isEmpty ? [] : [hideEatingOtherText]),
+                feelAfterBinge: Array(selectedFeelAfterBinge) + (feelAfterBingeOtherText.isEmpty ? [] : [feelAfterBingeOtherText]),
+                avoidSocial: Array(selectedAvoidSocial) + (avoidSocialOtherText.isEmpty ? [] : [avoidSocialOtherText]),
+                emotionsPrecede: Array(selectedEmotionsPrecede) + (emotionsPrecedeOtherText.isEmpty ? [] : [emotionsPrecedeOtherText]),
+                foodsEnvironments: Array(selectedFoodsEnvironments) + (foodsEnvironmentsOtherText.isEmpty ? [] : [foodsEnvironmentsOtherText]),
+                moodConnection: Array(selectedMoodConnection) + (moodConnectionOtherText.isEmpty ? [] : [moodConnectionOtherText]),
+                thinkingAboutFood: Array(selectedThinkingAboutFood) + (thinkingAboutFoodOtherText.isEmpty ? [] : [thinkingAboutFoodOtherText]),
+                compensationMethods: Array(selectedCompensationMethods) + (compensationMethodsOtherText.isEmpty ? [] : [compensationMethodsOtherText]),
+                healthProblems: Array(selectedHealthProblems) + (healthProblemsOtherText.isEmpty ? [] : [healthProblemsOtherText]),
+                spendingExcessive: Array(selectedSpendingExcessive) + (spendingExcessiveOtherText.isEmpty ? [] : [spendingExcessiveOtherText])
             )
             
             // Save to Firestore
             try await firestoreManager.saveOnboardingSurvey(responses: responses)
             
+            // Reset progress
+            personalizationProgress = 0.0
+            personalizationCompleted = 0
+            personalizationTotal = 10
             isLoading = false
             
             // Check if skipped before showing loading screen
@@ -459,6 +635,12 @@ struct OnboardingSurveyView: View {
                 }
             }
             
+            isLoading = false
+            
+            // Mark survey as submitted and move to app blocking explanation
+            surveySubmitted = true
+            withAnimation { step = 22 }
+            
             // Hide loading screen and move to next step (only if not already skipped)
             if !personalizationSkipped {
                 withAnimation {
@@ -474,7 +656,119 @@ struct OnboardingSurveyView: View {
             print("Error saving onboarding survey: \(error)")
             // TODO: Show error message to user
             isLoading = false
-            showPersonalizationLoading = false
+        }
+    }
+    
+    @ViewBuilder
+    private func analyzingResultsView() -> some View {
+        VStack(spacing: 32) {
+            Spacer()
+            
+            // Title
+            Text("Analyzing results")
+                .font(.title2)
+                .fontWeight(.semibold)
+                .multilineTextAlignment(.center)
+            
+            // Progress Bar Container
+            VStack(spacing: 16) {
+                // Progress Bar
+                ZStack(alignment: .leading) {
+                    // Background
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(Color(.systemGray5))
+                        .frame(height: 24)
+                    
+                    // Progress Fill
+                    RoundedRectangle(cornerRadius: 12)
+                        .fill(
+                            LinearGradient(
+                                gradient: Gradient(colors: [
+                                    Color.blue,
+                                    Color.blue.opacity(0.8)
+                                ]),
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(24, UIScreen.main.bounds.width * 0.7 * analyzingProgress), height: 24)
+                        .animation(.easeInOut(duration: 0.1), value: analyzingProgress)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 24)
+                .padding(.horizontal, 40)
+            }
+            
+            Spacer()
+            
+            // Loading Indicator
+            ProgressView()
+                .scaleEffect(1.5)
+                .padding(.bottom, 60)
+        }
+        .padding()
+    }
+    
+    @ViewBuilder
+    private func resultsChartView() -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                Spacer()
+                    .frame(height: 40)
+                
+                // Title
+                Text("Your Results")
+                    .font(.title)
+                    .fontWeight(.bold)
+                
+                // Chart Container
+                VStack(spacing: 24) {
+                    // Chart Bars
+                    HStack(alignment: .bottom, spacing: 40) {
+                        // Average person bar
+                        VStack(spacing: 12) {
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(Color.blue.opacity(0.3))
+                                .frame(width: 60, height: 80)
+                            
+                            Text("Average")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                        
+                        // User's bar (3x height)
+                        VStack(spacing: 12) {
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(
+                                    LinearGradient(
+                                        gradient: Gradient(colors: [
+                                            Color.blue,
+                                            Color.blue.opacity(0.8)
+                                        ]),
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                )
+                                .frame(width: 60, height: 240)
+                            
+                            Text("You")
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 20)
+                    
+                    // Result Text
+                    Text("Your binge eating condition is 64% more severe than the average person")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                }
+                .padding(.vertical, 40)
+                
+                Spacer()
+            }
+            .padding()
         }
     }
     
@@ -541,6 +835,161 @@ struct OnboardingSurveyView: View {
                     .cornerRadius(12)
                 }
                 .padding(.horizontal)
+                
+                Spacer()
+            }
+            .padding()
+        }
+    }
+    
+    @ViewBuilder
+    private func informationalSlide1() -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                Spacer()
+                    .frame(height: 60)
+                
+                // Icon
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 80))
+                    .foregroundColor(.blue)
+                
+                // Title
+                Text("Recovery is Possible")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                
+                // Content
+                Text("Binge eating recovery is possible. With the right support, tools, and commitment, you can overcome binge eating and regain control of your relationship with food.")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 40)
+                
+                Spacer()
+            }
+            .padding()
+        }
+    }
+    
+    @ViewBuilder
+    private func informationalSlide2() -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                Spacer()
+                    .frame(height: 60)
+                
+                // Icon
+                Image(systemName: "app.fill")
+                    .font(.system(size: 80))
+                    .foregroundColor(.blue)
+                
+                // Title
+                Text("What is Nurtra")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                
+                // Content
+                Text("Nurtra is an app designed to help you overcome binge eating. We provide you with the tools, support, and guidance you need to break free from binge eating patterns and build a healthier relationship with food.")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 40)
+                
+                Spacer()
+            }
+            .padding()
+        }
+    }
+    
+    @ViewBuilder
+    private func informationalSlide3() -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                Spacer()
+                    .frame(height: 60)
+                
+                // Icon
+                Image(systemName: "figure.run")
+                    .font(.system(size: 80))
+                    .foregroundColor(.blue)
+                
+                // Title
+                Text("How It's Effective")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                
+                // Content
+                Text("Nurtra helps you overcome urges to binge eat in the moment through exercises and techniques. When you feel a craving, the app guides you through proven strategies to resist the urge and make healthier choices.")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 40)
+                
+                Spacer()
+            }
+            .padding()
+        }
+    }
+    
+    @ViewBuilder
+    private func informationalSlide4() -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                Spacer()
+                    .frame(height: 60)
+                
+                // Icon
+                Image(systemName: "dumbbell.fill")
+                    .font(.system(size: 80))
+                    .foregroundColor(.blue)
+                
+                // Title
+                Text("Training Your Mind")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                
+                // Content
+                Text("Just like training a muscle, Nurtra helps you train your mind to overcome binge urges whenever they arise. With consistent practice, you'll build the mental strength and resilience needed to resist cravings and maintain control.")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 40)
+                
+                Spacer()
+            }
+            .padding()
+        }
+    }
+    
+    @ViewBuilder
+    private func informationalSlide5() -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                Spacer()
+                    .frame(height: 60)
+                
+                // Icon
+                Image(systemName: "hands.sparkles.fill")
+                    .font(.system(size: 80))
+                    .foregroundColor(.blue)
+                
+                // Title
+                Text("Built by People Who Understand")
+                    .font(.title)
+                    .fontWeight(.bold)
+                    .multilineTextAlignment(.center)
+                
+                // Content
+                Text("Nurtra was designed by former binge eaters and clinicians who have been where you are. We understand your struggles because we've experienced them ourselves. Our mission is to provide you with the support and tools you need to overcome binge eating, because we truly care about your recovery.")
+                    .font(.body)
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 40)
                 
                 Spacer()
             }

@@ -78,15 +78,20 @@ class OpenAIService {
     // MARK: - Helper Methods
     
     private func buildPrompt(from responses: OnboardingSurveyResponses, userName: String? = nil) -> String {
-        let struggleDuration = responses.struggleDuration.joined(separator: ", ")
         let bingeFrequency = responses.bingeFrequency.joined(separator: ", ")
-        let importanceReason = responses.importanceReason.joined(separator: ", ")
-        let lifeWithoutBinge = responses.lifeWithoutBinge.joined(separator: ", ")
-        let bingeThoughts = responses.bingeThoughts.joined(separator: ", ")
-        let bingeTriggers = responses.bingeTriggers.joined(separator: ", ")
-        let copingActivities = responses.copingActivities.joined(separator: ", ")
-        let whatMattersMost = responses.whatMattersMost.joined(separator: ", ")
-        let recoveryValues = responses.recoveryValues.joined(separator: ", ")
+        let habitsChange = responses.habitsChange.joined(separator: ", ")
+        let firstStart = responses.firstStart.joined(separator: ", ")
+        let controlEating = responses.controlEating.joined(separator: ", ")
+        let hideEating = responses.hideEating.joined(separator: ", ")
+        let feelAfterBinge = responses.feelAfterBinge.joined(separator: ", ")
+        let avoidSocial = responses.avoidSocial.joined(separator: ", ")
+        let emotionsPrecede = responses.emotionsPrecede.joined(separator: ", ")
+        let foodsEnvironments = responses.foodsEnvironments.joined(separator: ", ")
+        let moodConnection = responses.moodConnection.joined(separator: ", ")
+        let thinkingAboutFood = responses.thinkingAboutFood.joined(separator: ", ")
+        let compensationMethods = responses.compensationMethods.joined(separator: ", ")
+        let healthProblems = responses.healthProblems.joined(separator: ", ")
+        let spendingExcessive = responses.spendingExcessive.joined(separator: ", ")
         
         let nameContext = if let name = userName, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             "This person's name is \(name). Use their name naturally in some quotes (not all) to make them feel personally addressed."
@@ -100,15 +105,20 @@ class OpenAIService {
         \(nameContext)
         
         Their Journey:
-        - Duration of struggle: \(struggleDuration)
         - Frequency of binges: \(bingeFrequency)
-        - Why recovery matters to them: \(importanceReason)
-        - Their vision without binge eating: \(lifeWithoutBinge)
-        - Common thoughts during binges: \(bingeThoughts)
-        - Triggers: \(bingeTriggers)
-        - Coping activities they can do: \(copingActivities)
-        - What matters most to them: \(whatMattersMost)
-        - Recovery values: \(recoveryValues)
+        - How their habits have changed: \(habitsChange)
+        - When they first started: \(firstStart)
+        - Control over eating: \(controlEating)
+        - Hiding eating behaviors: \(hideEating)
+        - Feelings after binges: \(feelAfterBinge)
+        - Avoiding social situations: \(avoidSocial)
+        - Emotions/situations that precede binges: \(emotionsPrecede)
+        - Foods/environments that trigger binges: \(foodsEnvironments)
+        - Connection between mood and eating: \(moodConnection)
+        - Thinking about food/dieting/body image: \(thinkingAboutFood)
+        - Compensation methods used: \(compensationMethods)
+        - Health problems related to eating: \(healthProblems)
+        - Spending on binging: \(spendingExcessive)
         
         Requirements:
         1. Generate exactly 30 quotes - no more, no less
@@ -116,21 +126,21 @@ class OpenAIService {
         3. Write like a close friend/peer speaking casually and directly
         4. Vary the tone and approach across different quotes:
            - Quotes 1-5: Guilt trip them for relapsing (but from a caring place) - "You know this isn't you..."
-           - Quotes 6-11: Remind them of what they value and their "why" - "Remember why this matters..."
-           - Quotes 12-17: Remind them of their specific coping activities (exercise, meditation, creative outlets, spending time with friends, going outdoors, journaling, etc.)
+           - Quotes 6-11: Remind them of their progress and journey - "Remember how far you've come..."
+           - Quotes 12-17: Address their specific triggers and emotions - "When you feel [their trigger], remember..."
            - Quotes 18-23: Motivate and encourage them forward - "You've got this..." "You're stronger than..."
            - Quotes 24-30: Mix different approaches - some tough love, some gentle encouragement, some humor, some vulnerability
-        5. Make them personal to their specific struggles, triggers, and values
+        5. Make them personal to their specific struggles, triggers, and experiences
         6. Use varied casual, peer-to-peer language (avoid repeating the same phrases)
         7. Reference their specific journey details naturally and vary which details you reference
         8. Use their name naturally in 8-12 of the 30 quotes to create personal connection
         9. Ensure MAXIMUM VARIETY - avoid similar phrasing or messaging across quotes
         10. Include some quotes that reference:
-            - Their specific triggers (if applicable)
-            - Specific coping strategies they mentioned
-            - Their personal values
-            - Recovery timeline/journey
-            - Future vision of life without binge eating
+            - Their specific triggers (emotions, foods, environments)
+            - Their feelings after binges
+            - Their progress (habits getting better/worse)
+            - Their health concerns
+            - Their journey timeline
         11. Format as a numbered list (1. Quote 1\n2. Quote 2\n...30. Quote 30\n)
         
         Generate the 30 unique, varied, and interesting quotes now:
