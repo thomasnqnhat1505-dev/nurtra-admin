@@ -82,6 +82,7 @@ struct MainAppView: View {
     @State private var showingSettings = false
     @State private var showingContactUs = false
     @State private var showingPaywallBlocker = false
+    @State private var isButtonPressed = false
     
     // Check if paywall should be blocking
     private var shouldBlockForPaywall: Bool {
@@ -379,23 +380,54 @@ struct MainAppView: View {
                         await experienceManager.addXP(4)
                     }
                 }) {
-                    HStack {
-                        Image(systemName: "play.circle.fill")
-                            .font(.title2)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Click here")
-                                .font(.title)
-                                .fontWeight(.semibold)
-                            Text("(to start the timer)")
-                                .font(.caption)
+                    ZStack {
+                        // Bottom shadow layer (Duolingo-style darker green)
+                        RoundedRectangle(cornerRadius: 16)
+                            .fill(Color(red: 0.2, green: 0.6, blue: 0.2)) // Darker green for shadow
+                            .frame(height: 70)
+                        
+                        // Main button layer
+                        HStack {
+                            Image(systemName: "play.circle.fill")
+                                .font(.title2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Click here")
+                                    .font(.title)
+                                    .fontWeight(.semibold)
+                                Text("(to start the timer)")
+                                    .font(.caption)
+                            }
                         }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 70)
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color.green)
+                        )
+                        .offset(y: isButtonPressed ? 4 : -4)
                     }
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.green)
-                    .cornerRadius(10)
+                    .frame(height: 74)
                 }
+                .buttonStyle(PlainButtonStyle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            if !isButtonPressed {
+                                // Trigger haptic feedback
+                                let impact = UIImpactFeedbackGenerator(style: .heavy)
+                                impact.impactOccurred()
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    isButtonPressed = true
+                                }
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                isButtonPressed = false
+                            }
+                        }
+                )
                 .padding(.horizontal)
             } else {
                 NavigationLink(destination: CravingView()) {
@@ -412,6 +444,14 @@ struct MainAppView: View {
                 }
                 .padding(.horizontal)
                 .disabled(shouldBlockForPaywall)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            // Trigger haptic feedback
+                            let impact = UIImpactFeedbackGenerator(style: .medium)
+                            impact.impactOccurred()
+                        }
+                )
             }
         }
         .padding(.bottom, 20)

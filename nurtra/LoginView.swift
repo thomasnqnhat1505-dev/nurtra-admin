@@ -16,13 +16,14 @@ struct LoginView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                Spacer()
+                
                 // Logo/Header
                 VStack(spacing: 8) {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 60))
                         .foregroundColor(.blue)
                 }
-                .padding(.top, 40)
                 .padding(.bottom, 20)
                 
                 // Mission Statement

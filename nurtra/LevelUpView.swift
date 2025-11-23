@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct LevelUpView: View {
     let level: Int
@@ -112,6 +113,7 @@ struct LevelUpView: View {
         }
         .onAppear {
             animateEntrance()
+            triggerHapticFeedback()
             
             // Auto-dismiss after 3 seconds
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
@@ -147,6 +149,35 @@ struct LevelUpView: View {
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             isPresented = false
+        }
+    }
+    
+    private func triggerHapticFeedback() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.prepare()
+        
+        // Initial success notification haptic
+        generator.notificationOccurred(.success)
+        
+        // Add additional impact feedbacks to extend vibration to ~0.5 seconds
+        let impactGenerator = UIImpactFeedbackGenerator(style: .heavy)
+        impactGenerator.prepare()
+        
+        // Trigger additional haptics at intervals to create ~0.5 second vibration
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            impactGenerator.impactOccurred()
+        }
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            impactGenerator.impactOccurred()
+        }
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            impactGenerator.impactOccurred()
+        }
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            impactGenerator.impactOccurred()
         }
     }
 }

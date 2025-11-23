@@ -126,7 +126,7 @@ struct OnboardingSurveyView: View {
                     Spacer()
                     
                     Menu {
-                        if step == 8 {
+                        if step >= 16 && step <= 21 {
                             Button(action: {
                                 personalizationSkipped = true
                                 Task {
@@ -572,6 +572,48 @@ struct OnboardingSurveyView: View {
         }
     }
     
+    private func submitSurvey() async {
+        dismissKeyboard()
+        isLoading = true
+        
+        do {
+            // Collect all responses
+            let responses = OnboardingSurveyResponses(
+                bingeFrequency: Array(selectedBingeFrequency) + (bingeFrequencyOtherText.isEmpty ? [] : [bingeFrequencyOtherText]),
+                habitsChange: Array(selectedHabitsChange) + (habitsChangeOtherText.isEmpty ? [] : [habitsChangeOtherText]),
+                firstStart: Array(selectedFirstStart) + (firstStartOtherText.isEmpty ? [] : [firstStartOtherText]),
+                controlEating: Array(selectedControlEating) + (controlEatingOtherText.isEmpty ? [] : [controlEatingOtherText]),
+                hideEating: Array(selectedHideEating) + (hideEatingOtherText.isEmpty ? [] : [hideEatingOtherText]),
+                feelAfterBinge: Array(selectedFeelAfterBinge) + (feelAfterBingeOtherText.isEmpty ? [] : [feelAfterBingeOtherText]),
+                avoidSocial: Array(selectedAvoidSocial) + (avoidSocialOtherText.isEmpty ? [] : [avoidSocialOtherText]),
+                emotionsPrecede: Array(selectedEmotionsPrecede) + (emotionsPrecedeOtherText.isEmpty ? [] : [emotionsPrecedeOtherText]),
+                foodsEnvironments: Array(selectedFoodsEnvironments) + (foodsEnvironmentsOtherText.isEmpty ? [] : [foodsEnvironmentsOtherText]),
+                moodConnection: Array(selectedMoodConnection) + (moodConnectionOtherText.isEmpty ? [] : [moodConnectionOtherText]),
+                thinkingAboutFood: Array(selectedThinkingAboutFood) + (thinkingAboutFoodOtherText.isEmpty ? [] : [thinkingAboutFoodOtherText]),
+                compensationMethods: Array(selectedCompensationMethods) + (compensationMethodsOtherText.isEmpty ? [] : [compensationMethodsOtherText]),
+                healthProblems: Array(selectedHealthProblems) + (healthProblemsOtherText.isEmpty ? [] : [healthProblemsOtherText]),
+                spendingExcessive: Array(selectedSpendingExcessive) + (spendingExcessiveOtherText.isEmpty ? [] : [spendingExcessiveOtherText])
+            )
+            
+            // Save to Firestore
+            try await firestoreManager.saveOnboardingSurvey(responses: responses)
+            
+            // Mark as skipped and move to block apps explanation
+            personalizationSkipped = true
+            surveySubmitted = true
+            isLoading = false
+            
+            withAnimation {
+                step = 22
+            }
+            
+        } catch {
+            print("Error saving onboarding survey: \(error)")
+            // TODO: Show error message to user
+            isLoading = false
+        }
+    }
+    
     private func startPersonalization() async {
         dismissKeyboard()
         isLoading = true
@@ -990,6 +1032,13 @@ struct OnboardingSurveyView: View {
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)
                     .padding(.horizontal, 40)
+                
+                // Start the recovery text
+                Text("Start the recovery!")
+                    .font(.title2)
+                    .fontWeight(.semibold)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
                 
                 Spacer()
             }
