@@ -355,6 +355,16 @@ class AuthenticationManager: ObservableObject {
         self.needsOnboarding = false
     }
     
+    func resetOnboarding() async {
+        do {
+            try await firestoreManager.resetOnboarding()
+            self.needsOnboarding = true
+            print("✅ Onboarding reset successfully")
+        } catch {
+            print("❌ Error resetting onboarding: \(error.localizedDescription)")
+        }
+    }
+    
     // MARK: - Binge Survey Status
     
     func checkFirstBingeSurveyStatus() async {

@@ -74,6 +74,20 @@ class FirestoreManager: ObservableObject {
         try await db.collection("users").document(userId).setData(userData, merge: true)
     }
     
+    func resetOnboarding() async throws {
+        guard let userId = Auth.auth().currentUser?.uid else {
+            throw FirestoreError.noAuthenticatedUser
+        }
+        
+        let userData: [String: Any] = [
+            "onboardingCompleted": false,
+            "onboardingCompletedAt": FieldValue.delete()
+        ]
+        
+        try await db.collection("users").document(userId).setData(userData, merge: true)
+        print("✅ Onboarding reset in Firestore")
+    }
+    
     // MARK: - Motivational Quotes Methods
     
     func saveMotivationalQuotes(quotes: [String]) async throws {

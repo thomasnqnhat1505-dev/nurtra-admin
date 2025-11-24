@@ -11,6 +11,7 @@ struct OnboardingSurveyView: View {
     @EnvironmentObject var authManager: AuthenticationManager
     @StateObject private var firestoreManager = FirestoreManager()
     @State private var step: Int = 0
+    @State private var previousStep: Int = 0
     @State private var isLoading = false
     @State private var surveySubmitted = false
     @State private var showPersonalizationLoading = false
@@ -327,6 +328,24 @@ struct OnboardingSurveyView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .disabled(step == 14 || step == 21) // Disable swiping during loading screens
+            .onChange(of: step) { oldValue, newValue in
+                // Only validate forward navigation for survey questions (0-13)
+                if newValue > oldValue && newValue <= 13 && oldValue <= 13 {
+                    // User is trying to move forward - check if previous question was completed
+                    if !isQuestionCompleted(step: oldValue) {
+                        // Revert to previous step if question wasn't completed
+                        withAnimation {
+                            step = oldValue
+                        }
+                    } else {
+                        // Update previous step
+                        previousStep = oldValue
+                    }
+                } else {
+                    // Update previous step for non-survey steps or backward navigation
+                    previousStep = oldValue
+                }
+            }
             
             // Navigation buttons
             HStack {
@@ -341,21 +360,25 @@ struct OnboardingSurveyView: View {
                 Spacer()
                 
                 if step < 13 {
-                    Button("Next") {
-                        dismissKeyboard()
-                        withAnimation { step += 1 }
+                    if isQuestionCompleted(step: step) {
+                        Button("Next") {
+                            dismissKeyboard()
+                            withAnimation { step += 1 }
+                        }
+                        .buttonStyle(PrimaryCapsuleStyle())
                     }
-                    .buttonStyle(PrimaryCapsuleStyle())
                 } else if step == 13 {
-                    Button(action: {
-                        startAnalyzingResults()
-                    }) {
-                        Text("Continue")
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
+                    if isQuestionCompleted(step: step) {
+                        Button(action: {
+                            startAnalyzingResults()
+                        }) {
+                            Text("Continue")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 50)
+                        }
+                        .buttonStyle(PrimaryCapsuleStyle())
                     }
-                    .buttonStyle(PrimaryCapsuleStyle())
                 } else if step == 14 {
                     // Analyzing results - no button, auto-advances after 7 seconds
                     EmptyView()
@@ -541,6 +564,46 @@ struct OnboardingSurveyView: View {
     
     private func dismissKeyboard() {
         focusedField = nil
+    }
+    
+    private func isQuestionCompleted(step: Int) -> Bool {
+        // Only validate survey questions (steps 0-13)
+        guard step >= 0 && step <= 13 else {
+            return true // Non-survey steps are always considered "complete"
+        }
+        
+        switch step {
+        case 0:
+            return !selectedBingeFrequency.isEmpty || !bingeFrequencyOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 1:
+            return !selectedHabitsChange.isEmpty || !habitsChangeOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 2:
+            return !selectedFirstStart.isEmpty || !firstStartOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 3:
+            return !selectedControlEating.isEmpty || !controlEatingOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 4:
+            return !selectedHideEating.isEmpty || !hideEatingOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 5:
+            return !selectedFeelAfterBinge.isEmpty || !feelAfterBingeOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 6:
+            return !selectedAvoidSocial.isEmpty || !avoidSocialOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 7:
+            return !selectedEmotionsPrecede.isEmpty || !emotionsPrecedeOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 8:
+            return !selectedFoodsEnvironments.isEmpty || !foodsEnvironmentsOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 9:
+            return !selectedMoodConnection.isEmpty || !moodConnectionOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 10:
+            return !selectedThinkingAboutFood.isEmpty || !thinkingAboutFoodOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 11:
+            return !selectedCompensationMethods.isEmpty || !compensationMethodsOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 12:
+            return !selectedHealthProblems.isEmpty || !healthProblemsOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case 13:
+            return !selectedSpendingExcessive.isEmpty || !spendingExcessiveOtherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        default:
+            return true
+        }
     }
     
     private func startAnalyzingResults() {

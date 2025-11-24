@@ -732,8 +732,27 @@ struct SettingsView: View {
                     Spacer()
                 }
             }
+            
+            Button(action: {
+                Task {
+                    await authManager.resetOnboarding()
+                    dismiss()
+                }
+            }) {
+                HStack {
+                    Image(systemName: "arrow.counterclockwise")
+                        .foregroundColor(.blue)
+                    Text("Restart Onboarding Survey")
+                        .foregroundColor(.blue)
+                    Spacer()
+                }
+            }
         } header: {
             Text("Account")
+        } footer: {
+            Text("Restart the onboarding survey from the beginning to update your responses.")
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
     }
     

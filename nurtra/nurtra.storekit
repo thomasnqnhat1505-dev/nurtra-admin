@@ -14,7 +14,36 @@
 
   ],
   "products" : [
-
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6754903457",
+      "localizations" : [
+        {
+          "description" : "Emergency Intervention for Binge Eating",
+          "displayName" : "nurtra",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "nurtra2.2",
+      "referenceName" : "Monthly Pro Subscription",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "6754897360",
+      "localizations" : [
+        {
+          "description" : "Emergency intervention for Binge surfing",
+          "displayName" : "nurtra",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "test1",
+      "referenceName" : "nurtra",
+      "type" : "NonConsumable"
+    }
   ],
   "settings" : {
     "_applicationInternalID" : "6753667412",
@@ -24,9 +53,9 @@
     "_developerTeamID" : "3DK6P74YHP",
     "_disableDialogs" : false,
     "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 785686207.37230897,
     "_locale" : "en_US",
     "_renewalBillingIssuesEnabled" : false,
-    "_shouldSetupSyncOnLoad" : true,
     "_storefront" : "USA",
     "_storeKitErrors" : [
 
@@ -34,7 +63,193 @@
     "_timeRate" : 0
   },
   "subscriptionGroups" : [
+    {
+      "id" : "21835867",
+      "localizations" : [
 
+      ],
+      "name" : "nurtra_sub",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6755438237",
+          "introductoryOffer" : {
+            "internalID" : "939334C5",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "Renewable Monthly Subscription of $4.99/month",
+              "displayName" : "Monthly Subscription",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "com.psycholabs.nurtra.monthly",
+          "subscriptionGroupID" : "21835867",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 5,
+          "internalID" : "6755665724",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Renewable Monthly Subscription of $4.99/month",
+              "displayName" : "Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.monthly1",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "com.psycholabs.nurtra.monthly1",
+          "subscriptionGroupID" : "21835867",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "6755508623",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Renewable Monthly Subscription of $4.99/month",
+              "displayName" : "Monthly Subscription",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.monthly2",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "com.psycholabs.nurtra.monthly2",
+          "subscriptionGroupID" : "21835867",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "49.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6755438321",
+          "introductoryOffer" : {
+            "internalID" : "A189863E",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "Yearly Subscription",
+              "displayName" : "Yearly Subscription",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "com.psycholabs.nurtra.yearly",
+          "subscriptionGroupID" : "21835867",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "49.99",
+          "familyShareable" : false,
+          "groupNumber" : 6,
+          "internalID" : "6755665873",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Renewable Annual Subscription of $49.99/year",
+              "displayName" : "Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.yearly1",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "com.psycholabs.nurtra.yearly1",
+          "subscriptionGroupID" : "21835867",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "49.99",
+          "familyShareable" : false,
+          "groupNumber" : 4,
+          "internalID" : "6755508840",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Renewable Annual Subscription of $49.99/year",
+              "displayName" : "Annual Subscription",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.psycholabs.nurtra.yearly2",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "com.psycholabs.nurtra.yearly2",
+          "subscriptionGroupID" : "21835867",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
   ],
   "version" : {
     "major" : 4,
