@@ -653,9 +653,9 @@ struct OnboardingSurveyView: View {
             
             // Check if skipped before showing loading screen
             guard !personalizationSkipped else {
-                // Already skipped, move directly to next step
+                // Already skipped, move directly to app blocking explanation
                 surveySubmitted = true
-                withAnimation { step = 9 }
+                withAnimation { step = 22 }
                 return
             }
             
@@ -679,20 +679,14 @@ struct OnboardingSurveyView: View {
             
             isLoading = false
             
+            // Hide loading screen
+            withAnimation {
+                showPersonalizationLoading = false
+            }
+            
             // Mark survey as submitted and move to app blocking explanation
             surveySubmitted = true
             withAnimation { step = 22 }
-            
-            // Hide loading screen and move to next step (only if not already skipped)
-            if !personalizationSkipped {
-                withAnimation {
-                    showPersonalizationLoading = false
-                }
-                
-                // Mark survey as submitted and move to explanation screen
-                surveySubmitted = true
-                withAnimation { step = 9 }
-            }
             
         } catch {
             print("Error saving onboarding survey: \(error)")
@@ -822,9 +816,9 @@ struct OnboardingSurveyView: View {
             showPersonalizationLoading = false
         }
         
-        // Mark survey as submitted and move to explanation screen
+        // Mark survey as submitted and move to app blocking explanation
         surveySubmitted = true
-        withAnimation { step = 9 }
+        withAnimation { step = 22 }
     }
     
     @ViewBuilder

@@ -83,6 +83,7 @@ struct MainAppView: View {
     @State private var showingContactUs = false
     @State private var showingPaywallBlocker = false
     @State private var isButtonPressed = false
+    @State private var isCravingButtonPressed = false
     
     // Check if paywall should be blocking
     private var shouldBlockForPaywall: Bool {
@@ -431,25 +432,45 @@ struct MainAppView: View {
                 .padding(.horizontal)
             } else {
                 NavigationLink(destination: CravingView()) {
-                    Text("I'm Craving, Help!😩")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.red)
-                        .cornerRadius(10)
-                        .shadow(color: .red.opacity(0.6), radius: 15, x: 0, y: 0)
-                        .shadow(color: .red.opacity(0.4), radius: 25, x: 0, y: 0)
+                    ZStack {
+                        // Bottom shadow layer (darker red)
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color(red: 0.7, green: 0.1, blue: 0.1)) // Darker red for shadow
+                            .frame(height: 50)
+                        
+                        // Main button layer
+                        Text("I'm Craving, Help!😩")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .fill(Color.red)
+                            )
+                            .offset(y: isCravingButtonPressed ? 4 : -4)
+                    }
+                    .frame(height: 54)
                 }
                 .padding(.horizontal)
                 .disabled(shouldBlockForPaywall)
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { _ in
-                            // Trigger haptic feedback
-                            let impact = UIImpactFeedbackGenerator(style: .medium)
-                            impact.impactOccurred()
+                            if !isCravingButtonPressed {
+                                // Trigger haptic feedback
+                                let impact = UIImpactFeedbackGenerator(style: .medium)
+                                impact.impactOccurred()
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    isCravingButtonPressed = true
+                                }
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                isCravingButtonPressed = false
+                            }
                         }
                 )
             }

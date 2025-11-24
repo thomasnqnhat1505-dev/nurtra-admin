@@ -41,7 +41,7 @@ struct LoginView: View {
                 
                 // Call to Action
                 Text("Start Your Recovery!")
-                    .font(.title2)
+                    .font(.title)
                     .fontWeight(.bold)
                     .padding(.bottom, 8)
                 

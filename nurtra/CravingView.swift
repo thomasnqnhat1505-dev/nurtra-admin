@@ -25,6 +25,8 @@ struct CravingView: View {
     @State private var quoteOpacity: Double = 1.0
     @State private var timerScale: CGFloat = 1.0
     @State private var pulseAnimation: Bool = false
+    @State private var isJustBingedPressed = false
+    @State private var isOvercamePressed = false
     
     // App blocking functionality
     private let store = ManagedSettingsStore()
@@ -390,30 +392,49 @@ struct CravingView: View {
                             showSurvey = true
                         }
                     }) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                            Text("Just Binged")
-                                .font(.system(.headline, design: .rounded))
-                                .fontWeight(.semibold)
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            LinearGradient(
-                                gradient: Gradient(colors: [
-                                    Color.red.opacity(0.9),
-                                    Color.red.opacity(0.8)
-                                ]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                        ZStack {
+                            // Bottom shadow layer (darker red)
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color(red: 0.7, green: 0.1, blue: 0.1)) // Darker red for shadow
+                                .frame(height: 50)
+                            
+                            // Main button layer
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                Text("Just Binged")
+                                    .font(.system(.headline, design: .rounded))
+                                    .fontWeight(.semibold)
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.red)
                             )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .shadow(color: .red.opacity(0.4), radius: 8, x: 0, y: 4)
+                            .offset(y: isJustBingedPressed ? 4 : -4)
+                        }
+                        .frame(height: 54)
                     }
-                    .buttonStyle(PressableButtonStyle())
+                    .buttonStyle(PlainButtonStyle())
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { _ in
+                                if !isJustBingedPressed {
+                                    let impact = UIImpactFeedbackGenerator(style: .medium)
+                                    impact.impactOccurred()
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                        isJustBingedPressed = true
+                                    }
+                                }
+                            }
+                            .onEnded { _ in
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    isJustBingedPressed = false
+                                }
+                            }
+                    )
 
                     // Right: I overcame it (blue)
                     Button(action: {
@@ -431,30 +452,49 @@ struct CravingView: View {
                             dismiss()
                         }
                     }) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                            Text("Overcame It")
-                                .font(.system(.headline, design: .rounded))
-                                .fontWeight(.semibold)
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            LinearGradient(
-                                gradient: Gradient(colors: [
-                                    Color.blue.opacity(0.9),
-                                    Color.blue.opacity(0.8)
-                                ]),
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
+                        ZStack {
+                            // Bottom shadow layer (darker blue)
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color(red: 0.1, green: 0.3, blue: 0.6)) // Darker blue for shadow
+                                .frame(height: 50)
+                            
+                            // Main button layer
+                            HStack(spacing: 8) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 16, weight: .semibold))
+                                Text("Overcame It")
+                                    .font(.system(.headline, design: .rounded))
+                                    .fontWeight(.semibold)
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 50)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.blue)
                             )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .shadow(color: .blue.opacity(0.4), radius: 8, x: 0, y: 4)
+                            .offset(y: isOvercamePressed ? 4 : -4)
+                        }
+                        .frame(height: 54)
                     }
-                    .buttonStyle(PressableButtonStyle())
+                    .buttonStyle(PlainButtonStyle())
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { _ in
+                                if !isOvercamePressed {
+                                    let impact = UIImpactFeedbackGenerator(style: .medium)
+                                    impact.impactOccurred()
+                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                        isOvercamePressed = true
+                                    }
+                                }
+                            }
+                            .onEnded { _ in
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                                    isOvercamePressed = false
+                                }
+                            }
+                    )
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 20)
@@ -546,6 +586,7 @@ struct PressableButtonStyle: ButtonStyle {
             .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
     }
 }
+
 
 #Preview {
     NavigationStack {
