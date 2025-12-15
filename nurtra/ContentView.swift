@@ -1,518 +1,267 @@
 //
 //  ContentView.swift
-//  Nurtra V2
+//  Nurtra Admin
 //
 //  Created by Giang Michael Dao on 10/27/25.
 //
 
 import FirebaseAuth
-import StoreKit
-enum Screen {
-    case home
-    case profile
-    case settings
-}
-
 import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var subscriptionManager: SubscriptionManager
     @State private var isInitializing = true
     
     var body: some View {
         Group {
             if isInitializing {
-                // Show loading screen while checking blocking status
+                // Show loading screen
                 ZStack {
                     Color.white.ignoresSafeArea()
                     ProgressView()
                 }
             } else if authManager.isAuthenticated {
-                if authManager.needsOnboarding {
-                    OnboardingSurveyView()
-                } else {
                     MainAppView()
-                }
             } else {
                 LoginView()
             }
         }
         .task {
-            // Wait for managers to complete their initialization checks
-            await waitForInitialChecks()
+            // Give managers a moment to complete their async initialization
+            try? await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+            isInitializing = false
         }
         .onChange(of: authManager.isAuthenticated) { oldValue, newValue in
-            // Only re-check if user just logged in (not on logout)
-            if newValue {
-                Task {
-                    // Only check binge survey status (subscription already checked by manager)
-                    await authManager.checkFirstBingeSurveyStatus()
-                }
-            } else {
-                // Immediately show login view on logout - no need to wait for checks
+            if !newValue {
+                // Immediately show login view on logout
                 isInitializing = false
             }
-        }
-    }
-    
-    private func waitForInitialChecks() async {
-        // Give managers a moment to complete their async initialization
-        try? await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
-        
-        // Only check binge survey status if authenticated and not already checked
-        if authManager.isAuthenticated {
-            await authManager.checkFirstBingeSurveyStatus()
-        }
-        
-        await MainActor.run {
-            isInitializing = false
         }
     }
 }
 
 struct MainAppView: View {
     @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var timerManager: TimerManager
-    @EnvironmentObject var subscriptionManager: SubscriptionManager
-    @EnvironmentObject var experienceManager: ExperienceManager
-    @StateObject private var firestoreManager = FirestoreManager()
-    @State private var navigationPath = NavigationPath()
-    @State private var recentPeriods: [BingeFreePeriod] = []
+    @StateObject private var chatManager = ChatManager()
     @State private var showingSettings = false
-    @State private var showingContactUs = false
-    @State private var showingPaywallBlocker = false
-    @State private var isButtonPressed = false
-    @State private var isCravingButtonPressed = false
-    
-    // Check if paywall should be blocking
-    private var shouldBlockForPaywall: Bool {
-        authManager.hasCompletedFirstBingeSurvey && !subscriptionManager.isSubscribed
-    }
     
     var body: some View {
-        NavigationStack(path: $navigationPath) {
-            VStack(spacing: 0) {
-                // Top section with contact us and settings buttons
-                HStack {
-                    Button(action: {
-                        if !shouldBlockForPaywall {
-                            showingContactUs = true
-                        }
-                    }) {
-                        Text("Contact Us")
-                            .font(.body)
-                            .fontWeight(.bold)
-                            .foregroundColor(.blue)
-                    }
-                    .disabled(shouldBlockForPaywall)
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 24) {
+                    // Header
+                    headerSection
                     
-                    Spacer()
+                    // Admin Info Card
+                    adminInfoCard
                     
+                    // Quick Actions
+                    quickActionsSection
+                }
+                .padding()
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("Admin Dashboard")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: {
-                        if !shouldBlockForPaywall {
                             showingSettings = true
-                        }
                     }) {
                         Image(systemName: "gearshape.fill")
-                            .font(.title2)
+                            .font(.title3)
                             .foregroundColor(.blue)
                     }
-                    .disabled(shouldBlockForPaywall)
                 }
-                .padding(.horizontal)
-                .padding(.top, 10)
-                
-                VStack(spacing: 16) {
-                    // Urge Win Count
-                    VStack(spacing: 8) {
-                        Text("Urge Win Count")
-                            .font(.headline)
-                            .foregroundColor(.secondary)
-                        Text("\(authManager.overcomeCount)")
-                            .font(.system(size: 48, weight: .bold, design: .rounded))
-                            .foregroundColor(.blue)
-                    }
-                    
-                    // Level and XP Progress
-                    VStack(spacing: 8) {
-                        HStack(spacing: 12) {
-                            // Level display
-                            HStack(spacing: 4) {
-                                Image(systemName: "star.fill")
-                                    .foregroundColor(.yellow)
-                                    .font(.title3)
-                                Text("Level \(experienceManager.currentLevel)")
-                                    .font(.title3)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.primary)
-                            }
-                            
-                            Spacer()
-                            
-                            // XP Text
-                            let progress = experienceManager.getXPProgress()
-                            Text("\(progress.current) / \(progress.required) XP")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                                .foregroundColor(.secondary)
-                        }
-                        
-                        // XP Progress Bar with animations
-                        let progress = experienceManager.getXPProgress()
-                        XPProgressBar(progress: progress.percentage)
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.top, 20)
-                .padding(.bottom, 20)
-                
-                // Middle section - Timer Display (centered)
-                Spacer()
-                
-                timerDisplayView
-                
-                Spacer()
-                
-                // Recent Binge-Free Periods Section
-                if !recentPeriods.isEmpty {
-                    recentPeriodsView
-                }
-                
-                Spacer()
-                
-                // Bottom section - Buttons
-                bottomButtonsView
-            }
-            .padding()
-            .refreshable {
-                // Allow pull-to-refresh
-                await fetchRecentPeriods()
-                await authManager.fetchOvercomeCount()
-            }
-            .task {
-                // Backup fetch in case the initial fetch in AuthenticationManager failed
-                await authManager.fetchOvercomeCount()
-                // Fetch timer from Firestore on view load
-                await timerManager.fetchTimerFromFirestore()
-                // Fetch recent binge-free periods
-                await fetchRecentPeriods()
-            }
-            .onAppear {
-                // Refresh periods when view appears
-                Task {
-                    await fetchRecentPeriods()
-                    // Refresh subscription status to catch any changes
-                    await subscriptionManager.checkSubscriptionStatus()
-                }
-                
-                // Check initial state for paywall blocker
-                showingPaywallBlocker = shouldBlockForPaywall
-                
-                print("👁️ [MainAppView] View appeared")
-                print("   shouldBlockForPaywall: \(shouldBlockForPaywall)")
-                print("   hasCompletedFirstBingeSurvey: \(authManager.hasCompletedFirstBingeSurvey)")
-                print("   isSubscribed: \(subscriptionManager.isSubscribed)")
             }
             .sheet(isPresented: $showingSettings) {
                 SettingsView()
                     .environmentObject(authManager)
             }
-            .sheet(isPresented: $showingContactUs) {
-                ContactUsView()
+            .onAppear {
+                chatManager.startListeningToChats()
             }
-            .fullScreenCover(isPresented: $showingPaywallBlocker) {
-                PaywallBlockerView()
-                    .environmentObject(subscriptionManager)
-                    .environmentObject(authManager)
-                    .interactiveDismissDisabled(shouldBlockForPaywall)
+            .onDisappear {
+                chatManager.stopListeningToChats()
             }
-            .onChange(of: shouldBlockForPaywall) { oldValue, newValue in
-                print("🔄 [MainAppView] shouldBlockForPaywall changed: \(oldValue) → \(newValue)")
-                print("   hasCompletedFirstBingeSurvey: \(authManager.hasCompletedFirstBingeSurvey)")
-                print("   isSubscribed: \(subscriptionManager.isSubscribed)")
-                showingPaywallBlocker = newValue
-            }
-            .onChange(of: subscriptionManager.isSubscribed) { oldValue, newValue in
-                print("🔄 [MainAppView] Subscription status changed: \(oldValue) → \(newValue)")
-                // Force dismiss paywall if user just subscribed
-                if newValue && showingPaywallBlocker {
-                    print("✅ [MainAppView] User subscribed! Dismissing paywall blocker")
-                    showingPaywallBlocker = false
                 }
             }
-            .onChange(of: authManager.hasCompletedFirstBingeSurvey) { oldValue, newValue in
-                print("🔄 [MainAppView] First binge survey status changed: \(oldValue) → \(newValue)")
-                // Show paywall if user completed first survey and not subscribed
-                if newValue && !subscriptionManager.isSubscribed {
-                    print("⚠️ [MainAppView] First survey completed, user not subscribed - showing paywall")
-                    showingPaywallBlocker = true
-                }
-            }
-            .overlay {
-                // Level up notification
-                if experienceManager.showLevelUp {
-                    LevelUpView(level: experienceManager.newLevel, isPresented: $experienceManager.showLevelUp)
-                        .transition(.opacity)
-                }
-            }
-        }
-    }
     
-    // MARK: - Subviews
+    // MARK: - Header Section
     
-    @ViewBuilder
-    private var timerDisplayView: some View {
-        if timerManager.isOverOneDayOld(timeInterval: timerManager.elapsedTime) {
-            // Two-row format for times >= 24 hours
-            let components = timerManager.getTimeComponents(from: timerManager.elapsedTime)
-            VStack(spacing: 8) {
-                // Row 1: Days and Hours
-                HStack(spacing: 0) {
-                    Text("\(components.days)")
-                        .font(.system(size: 50, weight: .bold, design: .rounded))
-                        .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                        .monospacedDigit()
-                    Text("days")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 4)
-                    
-                    Text(":")
-                        .font(.system(size: 50, weight: .bold, design: .rounded))
-                        .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                        .padding(.horizontal, 8)
-                    
-                    Text("\(components.hours)")
-                        .font(.system(size: 50, weight: .bold, design: .rounded))
-                        .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                        .monospacedDigit()
-                    Text("hrs")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 4)
-                }
+    private var headerSection: some View {
+        HStack(spacing: 16) {
+            // Admin Avatar
+            ZStack {
+                Circle()
+                    .fill(Color.blue.gradient)
+                    .frame(width: 60, height: 60)
                 
-                // Row 2: Minutes and Seconds
-                HStack(spacing: 0) {
-                    Text("\(components.minutes)")
-                        .font(.system(size: 50, weight: .bold, design: .rounded))
-                        .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                        .monospacedDigit()
-                    Text("mins")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 4)
-                    
-                    Text(":")
-                        .font(.system(size: 50, weight: .bold, design: .rounded))
-                        .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                        .padding(.horizontal, 8)
-                    
-                    Text("\(components.seconds)")
-                        .font(.system(size: 50, weight: .bold, design: .rounded))
-                        .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                        .monospacedDigit()
-                    Text("secs")
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 4)
-                }
+                Image(systemName: "person.badge.shield.checkmark.fill")
+                    .font(.title2)
+                    .foregroundColor(.white)
             }
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-            .padding(.horizontal, 20)
-        } else {
-            // Original format for times < 24 hours
-            VStack(spacing: 20) {
-                Text(timerManager.timeString(from: timerManager.elapsedTime))
-                    .font(.system(size: 60, weight: .bold, design: .rounded))
-                    .foregroundColor(timerManager.isTimerRunning ? .green : .primary)
-                    .monospacedDigit()
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Welcome back!")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                
+                Text(authManager.user?.email ?? "Admin")
+                    .font(.subheadline)
+                        .foregroundColor(.secondary)
             }
+            
+            Spacer()
         }
+        .padding()
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
     }
     
-    @ViewBuilder
-    private var recentPeriodsView: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Recent Binge-Free Periods")
-                .font(.headline)
-                .foregroundColor(.secondary)
-                .padding(.horizontal)
+    // MARK: - Admin Info Card
+    
+    private var adminInfoCard: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Text("Overview")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                Spacer()
+            }
             
-            ForEach(recentPeriods) { period in
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(timerManager.timeString(from: period.duration))
+            HStack(spacing: 16) {
+                // Unread Messages Stat
+                StatCard(
+                    icon: "bubble.left.and.bubble.right.fill",
+                    iconColor: .blue,
+                    value: "\(chatManager.unreadCount)",
+                    label: "Unread Messages"
+                )
+                
+                // Total Chats Stat
+                StatCard(
+                    icon: "person.2.fill",
+                    iconColor: .green,
+                    value: "\(chatManager.chats.count)",
+                    label: "Total Conversations"
+                )
+            }
+        }
+        .padding()
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+            }
+    
+    // MARK: - Quick Actions Section
+    
+    private var quickActionsSection: some View {
+        VStack(spacing: 16) {
+            HStack {
+                Text("Quick Actions")
+                .font(.headline)
+                    .foregroundColor(.primary)
+                Spacer()
+            }
+            
+            // Messages Button
+            NavigationLink(destination: ChatInboxView()) {
+                HStack(spacing: 16) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.blue.opacity(0.1))
+                            .frame(width: 50, height: 50)
+                        
+                        Image(systemName: "bubble.left.and.bubble.right.fill")
                             .font(.title3)
-                            .fontWeight(.semibold)
+                            .foregroundColor(.blue)
+                    }
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("User Messages")
+                            .font(.headline)
                             .foregroundColor(.primary)
                         
-                        Text(formatDate(period.endTime))
+                        Text("View and reply to user conversations")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
+                    
                     Spacer()
-                    Image(systemName: "clock.fill")
-                        .foregroundColor(.blue)
-                        .font(.title3)
+                    
+                    // Unread badge
+                    if chatManager.unreadCount > 0 {
+                        Text("\(chatManager.unreadCount)")
+                                    .font(.caption)
+                            .fontWeight(.bold)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.red)
+                            .clipShape(Capsule())
+                    }
+                    
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundColor(.gray)
                 }
                 .padding()
-                .background(Color(.systemGray6))
-                .cornerRadius(10)
-                .padding(.horizontal)
+                .background(Color(.systemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
             }
+            .buttonStyle(.plain)
         }
-        .padding(.vertical)
+        .padding()
+        .background(Color(.systemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
+    }
     }
     
-    @ViewBuilder
-    private var bottomButtonsView: some View {
-        VStack(spacing: 12) {
-            // Combined timer/craving button
-            if !timerManager.isTimerRunning {
-                Button(action: {
-                    Task {
-                        // Start the timer first
-                        await timerManager.startTimer()
-                        
-                        // Award 4 XP for starting a timer
-                        await experienceManager.addXP(4)
-                    }
-                }) {
-                    ZStack {
-                        // Bottom shadow layer (Duolingo-style darker green)
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color(red: 0.2, green: 0.6, blue: 0.2)) // Darker green for shadow
-                            .frame(height: 70)
-                        
-                        // Main button layer
-                        HStack {
-                            Image(systemName: "play.circle.fill")
-                                .font(.title2)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Click here")
-                                    .font(.title)
-                                    .fontWeight(.semibold)
-                                Text("(to start the timer)")
-                                    .font(.caption)
-                            }
-                        }
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 70)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16)
-                                .fill(Color.green)
-                        )
-                        .offset(y: isButtonPressed ? 4 : -4)
-                    }
-                    .frame(height: 74)
-                }
-                .buttonStyle(PlainButtonStyle())
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { _ in
-                            if !isButtonPressed {
-                                // Trigger haptic feedback
-                                let impact = UIImpactFeedbackGenerator(style: .heavy)
-                                impact.impactOccurred()
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                    isButtonPressed = true
-                                }
-                            }
-                        }
-                        .onEnded { _ in
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                isButtonPressed = false
-                            }
-                        }
-                )
-                .padding(.horizontal)
-            } else {
-                NavigationLink(destination: CravingView()) {
-                    ZStack {
-                        // Bottom shadow layer (darker red)
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color(red: 0.7, green: 0.1, blue: 0.1)) // Darker red for shadow
-                            .frame(height: 50)
-                        
-                        // Main button layer
-                        Text("I'm Craving, Help!😩")
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 50)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(Color.red)
-                            )
-                            .offset(y: isCravingButtonPressed ? 4 : -4)
-                    }
-                    .frame(height: 54)
-                }
-                .padding(.horizontal)
-                .disabled(shouldBlockForPaywall)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { _ in
-                            if !isCravingButtonPressed {
-                                // Trigger haptic feedback
-                                let impact = UIImpactFeedbackGenerator(style: .medium)
-                                impact.impactOccurred()
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                    isCravingButtonPressed = true
-                                }
-                            }
-                        }
-                        .onEnded { _ in
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                isCravingButtonPressed = false
-                            }
-                        }
-                )
-            }
+// MARK: - Stat Card Component
+
+struct StatCard: View {
+    let icon: String
+    let iconColor: Color
+    let value: String
+    let label: String
+    
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.title2)
+                .foregroundColor(iconColor)
+            
+            Text(value)
+                .font(.title)
+                .fontWeight(.bold)
+                .foregroundColor(.primary)
+            
+            Text(label)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
         }
-        .padding(.bottom, 20)
-    }
-    
-    // MARK: - Helper Methods\
-    
-    private func fetchRecentPeriods() async {
-        do {
-            recentPeriods = try await firestoreManager.fetchRecentBingeFreePeriods(limit: 3)
-        } catch {
-            print("Error fetching recent periods: \(error.localizedDescription)")
-        }
-    }
-    
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
+        .frame(maxWidth: .infinity)
+        .padding()
+        .background(Color(.systemGray6))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
 struct SettingsView: View {
     @EnvironmentObject var authManager: AuthenticationManager
-    @EnvironmentObject var subscriptionManager: SubscriptionManager
     @Environment(\.dismiss) private var dismiss
     @State private var showingDeleteConfirmation = false
     @State private var isDeleting = false
-    @State private var showingBlockApps = false
     
     var body: some View {
         NavigationView {
             List {
                 accountSection
-                subscriptionSection
-                subscriptionPlansSection
-                appBlockingSection
                 accountActionsSection
-                legalSection
                 dangerZoneSection
             }
             .navigationTitle("Settings")
@@ -534,18 +283,6 @@ struct SettingsView: View {
             } message: {
                 Text("Are you sure you want to delete your account? This action cannot be undone and all your data will be permanently deleted.")
             }
-            .sheet(isPresented: $showingBlockApps) {
-                NavigationStack {
-                    BlockAppsView()
-                        .toolbar {
-                            ToolbarItem(placement: .navigationBarTrailing) {
-                                Button("Done") {
-                                    showingBlockApps = false
-                                }
-                            }
-                        }
-                }
-            }
         }
     }
     
@@ -559,7 +296,7 @@ struct SettingsView: View {
                     .foregroundColor(.blue)
                     .font(.title2)
                 VStack(alignment: .leading) {
-                    Text("Account")
+                    Text("Admin Account")
                         .font(.headline)
                     Text(authManager.user?.email ?? "Unknown")
                         .font(.caption)
@@ -568,149 +305,6 @@ struct SettingsView: View {
                 Spacer()
             }
             .padding(.vertical, 8)
-        }
-    }
-    
-    @ViewBuilder
-    private var subscriptionSection: some View {
-        Section {
-            HStack {
-                Image(systemName: "star.fill")
-                    .foregroundColor(.yellow)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Subscription Status")
-                        .font(.headline)
-                    Text(subscriptionManager.isSubscribed ? "Premium Active" : "Free Trial")
-                        .font(.caption)
-                        .foregroundColor(subscriptionManager.isSubscribed ? .green : .secondary)
-                }
-                Spacer()
-            }
-            
-            if subscriptionManager.isSubscribed {
-                // Manage Subscription
-                Button(action: {
-                    openAppStoreSubscriptionManagement()
-                }) {
-                    HStack {
-                        Image(systemName: "gear.circle.fill")
-                            .foregroundColor(.blue)
-                        Text("Manage Subscription")
-                            .foregroundColor(.blue)
-                        Spacer()
-                    }
-                }
-                
-                // Change Plan
-                Button(action: {
-                    subscriptionManager.showPaywall(for: "first_binge_survey")
-                }) {
-                    HStack {
-                        Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                            .foregroundColor(.blue)
-                        Text("Change Plan")
-                            .foregroundColor(.blue)
-                        Spacer()
-                    }
-                }
-                
-                // Cancel Subscription
-                Button(action: {
-                    openAppStoreSubscriptionManagement()
-                }) {
-                    HStack {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.red)
-                        Text("Cancel Subscription")
-                            .foregroundColor(.red)
-                        Spacer()
-                    }
-                }
-            }
-        } header: {
-            Text("Subscription")
-        } footer: {
-            if subscriptionManager.isSubscribed {
-                Text("Manage your subscription, change plans, or cancel in the App Store.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private var subscriptionPlansSection: some View {
-        if !subscriptionManager.availableProducts.isEmpty {
-            Section {
-                ForEach(subscriptionManager.availableProducts, id: \.id) { product in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(product.displayName)
-                            .font(.headline)
-                        
-                        HStack {
-                            Text("Duration:")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Text(product.subscription?.subscriptionPeriod.localizedDescription ?? "N/A")
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        
-                        HStack {
-                            Text("Price:")
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Text(product.displayPrice)
-                                .font(.subheadline)
-                                .fontWeight(.medium)
-                        }
-                        
-                        // Show price per month for yearly subscriptions
-                        if let period = product.subscription?.subscriptionPeriod,
-                           period.unit == .year,
-                           period.value == 1 {
-                            HStack {
-                                Text("Price per month:")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                Text(formatPricePerMonth(product: product))
-                                    .font(.caption)
-                                    .fontWeight(.medium)
-                                    .foregroundColor(.green)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-            } header: {
-                Text("Subscription Plans")
-            } footer: {
-                Text("Payment will be charged to your iTunes Account at confirmation of purchase. Subscriptions automatically renew unless auto-renew is turned off at least 24-hours before the end of the current period. Your account will be charged for renewal within 24-hours prior to the end of the current period. You can manage your subscription and turn off auto-renewal in your Account Settings after purchase.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private var appBlockingSection: some View {
-        Section {
-            Button(action: {
-                showingBlockApps = true
-            }) {
-                HStack {
-                    Image(systemName: "shield.fill")
-                        .foregroundColor(.blue)
-                    Text("Manage Blocked Apps")
-                    Spacer()
-                }
-            }
-        } header: {
-            Text("App Blocking")
-        } footer: {
-            Text("Select and manage which apps will be blocked when the feature is activated.")
-                .font(.caption)
-                .foregroundColor(.secondary)
         }
     }
     
@@ -732,72 +326,8 @@ struct SettingsView: View {
                     Spacer()
                 }
             }
-            
-            Button(action: {
-                Task {
-                    await authManager.resetOnboarding()
-                    dismiss()
-                }
-            }) {
-                HStack {
-                    Image(systemName: "arrow.counterclockwise")
-                        .foregroundColor(.blue)
-                    Text("Restart Onboarding Survey")
-                        .foregroundColor(.blue)
-                    Spacer()
-                }
-            }
         } header: {
             Text("Account")
-        } footer: {
-            Text("Restart the onboarding survey from the beginning to update your responses.")
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
-    }
-    
-    @ViewBuilder
-    private var legalSection: some View {
-        Section {
-            Button(action: {
-                if let url = URL(string: "https://nurtra.app/privacy-policy") {
-                    UIApplication.shared.open(url)
-                }
-            }) {
-                HStack {
-                    Image(systemName: "lock.shield.fill")
-                        .foregroundColor(.blue)
-                    Text("Privacy Policy")
-                    Spacer()
-                    Image(systemName: "arrow.up.right.square")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-            
-            Button(action: {
-                if let url = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
-                    UIApplication.shared.open(url)
-                }
-            }) {
-                HStack {
-                    Image(systemName: "doc.text.fill")
-                        .foregroundColor(.blue)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Terms of Use (EULA)")
-                            .foregroundColor(.primary)
-                        Text("Apple Standard End User License Agreement")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "arrow.up.right.square")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-        } header: {
-            Text("Legal")
         }
     }
     
@@ -837,118 +367,9 @@ struct SettingsView: View {
         }
         isDeleting = false
     }
-    
-    private func openAppStoreSubscriptionManagement() {
-        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
-            UIApplication.shared.open(url)
-        }
-    }
-    
-    private func formatPricePerMonth(product: StoreKit.Product) -> String {
-        let yearlyPrice = product.price
-        let monthlyPrice = yearlyPrice / 12
-        return product.priceFormatStyle.locale(product.priceFormatStyle.locale).format(monthlyPrice)
-    }
-}
-
-struct ContactUsView: View {
-    @Environment(\.dismiss) private var dismiss
-    
-    var body: some View {
-        NavigationView {
-            List {
-                Section {
-                    Link(destination: URL(string: "mailto:thomasnqnhat1505@gmail.com")!) {
-                        HStack {
-                            Image(systemName: "envelope.fill")
-                                .foregroundColor(.blue)
-                                .font(.title3)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Email Us!📧")
-                                    .font(.headline)
-                                Text("thomasnqnhat1505@gmail.com")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-                
-                Section {
-                    Link(destination: URL(string: "tel:+18572774285")!) {
-                        HStack {
-                            Image(systemName: "phone.fill")
-                                .foregroundColor(.blue)
-                                .font(.title3)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Call Us!🤙")
-                                    .font(.headline)
-                                Text("+1 857-277-4285")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-                
-                Section {
-                    Link(destination: URL(string: "sms:+18572774285")!) {
-                        HStack {
-                            Image(systemName: "message.fill")
-                                .foregroundColor(.blue)
-                                .font(.title3)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Text us!💬")
-                                    .font(.headline)
-                                Text("+1 857-277-4285")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-            }
-            .navigationTitle("Contact Us")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
-            }
-        }
-    }
-}
-
-// Extension to provide localized descriptions for subscription periods
-extension StoreKit.Product.SubscriptionPeriod {
-    var localizedDescription: String {
-        switch self.unit {
-        case .day:
-            return value == 1 ? "1 Day" : "\(value) Days"
-        case .week:
-            return value == 1 ? "1 Week" : "\(value) Weeks"
-        case .month:
-            return value == 1 ? "1 Month" : "\(value) Months"
-        case .year:
-            return value == 1 ? "1 Year" : "\(value) Years"
-        @unknown default:
-            return "\(value) \(unit)"
-        }
-    }
 }
 
 #Preview {
     ContentView()
         .environmentObject(AuthenticationManager())
-        .environmentObject(TimerManager())
-        .environmentObject(SubscriptionManager())
-        .environmentObject(ExperienceManager())
 }

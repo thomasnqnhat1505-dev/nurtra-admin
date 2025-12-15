@@ -71,8 +71,7 @@ final class CameraUIView: UIView {
 struct CameraView: UIViewRepresentable {
     func makeUIView(context: Context) -> CameraUIView {
         let view = CameraUIView(frame: .zero)
-        // Rounded corners are applied by SwiftUI clipShape in CravingView
-        // but ensure sublayers respect corner radius if needed:
+        // Ensure sublayers respect corner radius if needed:
         view.layer.masksToBounds = true
         return view
     }

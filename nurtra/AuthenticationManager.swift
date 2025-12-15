@@ -13,13 +13,11 @@ import CryptoKit
 import Combine
 import FirebaseCore
 import FirebaseFirestore
-import SuperwallKit
 
 @MainActor
 class AuthenticationManager: ObservableObject {
     @Published var user: User?
     @Published var isAuthenticated = false
-    @Published var needsOnboarding = false
     @Published var errorMessage: String?
     @Published var overcomeCount: Int = 0
     @Published var hasCompletedFirstBingeSurvey: Bool = false
@@ -33,13 +31,11 @@ class AuthenticationManager: ObservableObject {
         self.user = Auth.auth().currentUser
         self.isAuthenticated = user != nil
         
-        // Check onboarding status and fetch overcome count if user is authenticated
+        // Fetch overcome count if user is authenticated
         if isAuthenticated {
             Task {
-                await checkOnboardingStatus()
                 await fetchOvercomeCount()
                 await checkFirstBingeSurveyStatus()
-                updateSuperwallUserAttributes()
             }
         }
         
@@ -50,16 +46,12 @@ class AuthenticationManager: ObservableObject {
                 self?.isAuthenticated = user != nil
                 
                 if user != nil {
-                    await self?.checkOnboardingStatus()
                     await self?.fetchOvercomeCount()
                     await self?.checkFirstBingeSurveyStatus()
-                    self?.updateSuperwallUserAttributes()
                 } else {
-                    self?.needsOnboarding = false
                     self?.overcomeCount = 0
                     self?.hasCompletedFirstBingeSurvey = false
                     self?.hasCheckedBingeSurvey = false // Reset cache on logout
-                    Superwall.shared.reset()
                 }
             }
         }
@@ -211,7 +203,7 @@ class AuthenticationManager: ObservableObject {
         }
         
         let db = Firestore.firestore()
-        let docRef = db.collection("users").document(userId)
+        let docRef = db.collection("admin").document(userId)
         
         do {
             let document = try await docRef.getDocument()
@@ -234,7 +226,7 @@ class AuthenticationManager: ObservableObject {
         guard let userId = user?.uid else { return }
         
         let db = Firestore.firestore()
-        let docRef = db.collection("users").document(userId)
+        let docRef = db.collection("admin").document(userId)
         
         do {
             // Increment the count locally
@@ -284,7 +276,6 @@ class AuthenticationManager: ObservableObject {
             // Update local state
             self.user = nil
             self.isAuthenticated = false
-            self.needsOnboarding = false
             self.overcomeCount = 0
             self.errorMessage = nil
             
@@ -304,7 +295,7 @@ class AuthenticationManager: ObservableObject {
         let db = Firestore.firestore()
         
         // Delete all documents in the user's bingeFreePeriods subcollection
-        let bingeFreePeriodsRef = db.collection("users").document(userId).collection("bingeFreePeriods")
+        let bingeFreePeriodsRef = db.collection("admin").document(userId).collection("bingeFreePeriods")
         let bingeFreePeriodsSnapshot = try await bingeFreePeriodsRef.getDocuments()
         
         for document in bingeFreePeriodsSnapshot.documents {
@@ -312,7 +303,7 @@ class AuthenticationManager: ObservableObject {
         }
         
         // Delete the main user document
-        try await db.collection("users").document(userId).delete()
+        try await db.collection("admin").document(userId).delete()
         
         print("✅ User data successfully deleted from Firestore")
     }
@@ -332,36 +323,9 @@ class AuthenticationManager: ObservableObject {
             data["name"] = display
         }
         do {
-            try await Firestore.firestore().collection("users").document(user.uid).setData(data, merge: true)
+            try await Firestore.firestore().collection("admin").document(user.uid).setData(data, merge: true)
         } catch {
             print("❌ Failed to upsert user profile: \(error.localizedDescription)")
-        }
-    }
-    
-    // MARK: - Onboarding Methods
-    
-    private func checkOnboardingStatus() async {
-        do {
-            let onboardingCompleted = try await firestoreManager.checkOnboardingCompletion()
-            self.needsOnboarding = !onboardingCompleted
-        } catch {
-            print("Error checking onboarding status: \(error)")
-            // Default to needing onboarding if we can't check
-            self.needsOnboarding = true
-        }
-    }
-    
-    func markOnboardingComplete() {
-        self.needsOnboarding = false
-    }
-    
-    func resetOnboarding() async {
-        do {
-            try await firestoreManager.resetOnboarding()
-            self.needsOnboarding = true
-            print("✅ Onboarding reset successfully")
-        } catch {
-            print("❌ Error resetting onboarding: \(error.localizedDescription)")
         }
     }
     
@@ -427,33 +391,6 @@ class AuthenticationManager: ObservableObject {
         return hashString
     }
     
-    private func updateSuperwallUserAttributes() {
-        guard let user = Auth.auth().currentUser else {
-            print("🔄 [AuthenticationManager] No authenticated user, resetting Superwall")
-            Superwall.shared.reset()
-            return
-        }
-        
-        let attributes: [String: Any] = [
-            "email": user.email ?? "",
-            "uid": user.uid,
-            "isAuthenticated": isAuthenticated,
-            "needsOnboarding": needsOnboarding,
-            "overcomeCount": overcomeCount,
-            "lastLogin": Timestamp(date: Date())
-        ]
-        
-        print("👤 [AuthenticationManager] Updating Superwall user attributes:")
-        print("   userId: \(user.uid)")
-        print("   email: \(user.email ?? "none")")
-        print("   isAuthenticated: \(isAuthenticated)")
-        print("   needsOnboarding: \(needsOnboarding)")
-        print("   overcomeCount: \(overcomeCount)")
-        print("   hasCompletedFirstBingeSurvey: \(hasCompletedFirstBingeSurvey)")
-        
-        Superwall.shared.setUserAttributes(attributes)
-        print("✅ [AuthenticationManager] Superwall user attributes updated")
-    }
 }
 
 // MARK: - Auth Errors

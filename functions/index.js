@@ -1,4 +1,6 @@
-const functions = require('firebase-functions');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const admin = require('firebase-admin');
 const OpenAI = require('openai');
 
@@ -9,11 +11,10 @@ admin.initializeApp();
 let openai = null;
 function getOpenAIClient() {
   if (!openai) {
-    const config = functions.config();
-    const apiKey = config?.openai?.key || process.env.OPENAI_API_KEY;
+    const apiKey = process.env.OPENAI_API_KEY;
     
     if (!apiKey) {
-      throw new Error('OpenAI API key not configured. Please set functions.config().openai.key or OPENAI_API_KEY environment variable.');
+      throw new Error('OpenAI API key not configured. Please set OPENAI_API_KEY environment variable.');
     }
     
     openai = new OpenAI({
@@ -39,16 +40,16 @@ function getOpenAIClient() {
  * - Overcome count and progress history
  * - Longest streak and total binge-free time
  */
-exports.sendMotivationalNotification = functions.https.onCall(async (data, context) => {
+exports.sendMotivationalNotification = onCall(async (request) => {
   // Check authentication
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
+  if (!request.auth) {
+    throw new HttpsError(
       'unauthenticated',
       'User must be authenticated to call this function.'
     );
   }
 
-  const userId = context.auth.uid;
+  const userId = request.auth.uid;
   console.log(`📱 Sending motivational notification to user: ${userId}`);
 
   try {
@@ -56,7 +57,7 @@ exports.sendMotivationalNotification = functions.https.onCall(async (data, conte
     const userDoc = await admin.firestore().collection('users').doc(userId).get();
     
     if (!userDoc.exists) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'not-found',
         'User data not found in Firestore.'
       );
@@ -66,7 +67,7 @@ exports.sendMotivationalNotification = functions.https.onCall(async (data, conte
     const fcmToken = userData.fcmToken;
 
     if (!fcmToken) {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'failed-precondition',
         'No FCM token found for this user. Please ensure notifications are enabled.'
       );
@@ -117,13 +118,13 @@ exports.sendMotivationalNotification = functions.https.onCall(async (data, conte
     // Handle specific errors
     if (error.code === 'messaging/invalid-registration-token' || 
         error.code === 'messaging/registration-token-not-registered') {
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'failed-precondition',
         'Invalid or expired FCM token. Please restart the app to refresh your notification token.'
       );
     }
 
-    throw new functions.https.HttpsError(
+    throw new HttpsError(
       'internal',
       `Failed to send notification: ${error.message}`
     );
@@ -456,98 +457,222 @@ async function sendNotificationToUser(userId) {
  * Scheduled Cloud Function: Send motivational notifications at 8am EST
  * Runs daily at 8:00 AM Eastern Time (America/New_York timezone)
  */
-exports.sendMorningNotifications = functions.pubsub
-  .schedule('0 8 * * *')
-  .timeZone('America/New_York')
-  .onRun(async (context) => {
-    console.log('🌅 Starting morning notification batch (8am EST)');
-    const startTime = Date.now();
+exports.sendMorningNotifications = onSchedule({
+  schedule: '0 8 * * *',
+  timeZone: 'America/New_York',
+}, async (event) => {
+  console.log('🌅 Starting morning notification batch (8am EST)');
+  const startTime = Date.now();
+  
+  try {
+    const usersSnapshot = await admin.firestore().collection('users').get();
+    const totalUsers = usersSnapshot.size;
+    console.log(`📊 Found ${totalUsers} users to notify`);
     
-    try {
-      const usersSnapshot = await admin.firestore().collection('users').get();
-      const totalUsers = usersSnapshot.size;
-      console.log(`📊 Found ${totalUsers} users to notify`);
-      
-      const results = await Promise.allSettled(
-        usersSnapshot.docs.map(doc => sendNotificationToUser(doc.id))
-      );
-      
-      const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
-      const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
-      
-      const duration = Date.now() - startTime;
-      console.log(`✅ Morning notifications complete: ${successful} sent, ${failed} failed (${duration}ms)`);
-      
-      return { totalUsers, successful, failed, duration };
-    } catch (error) {
-      console.error('❌ Error in morning notification batch:', error);
-      throw error;
-    }
-  });
+    const results = await Promise.allSettled(
+      usersSnapshot.docs.map(doc => sendNotificationToUser(doc.id))
+    );
+    
+    const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
+    const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
+    
+    const duration = Date.now() - startTime;
+    console.log(`✅ Morning notifications complete: ${successful} sent, ${failed} failed (${duration}ms)`);
+    
+    return { totalUsers, successful, failed, duration };
+  } catch (error) {
+    console.error('❌ Error in morning notification batch:', error);
+    throw error;
+  }
+});
 
 /**
  * Scheduled Cloud Function: Send motivational notifications at 12pm EST
  * Runs daily at 12:00 PM (noon) Eastern Time (America/New_York timezone)
  */
-exports.sendNoonNotifications = functions.pubsub
-  .schedule('0 12 * * *')
-  .timeZone('America/New_York')
-  .onRun(async (context) => {
-    console.log('☀️ Starting noon notification batch (12pm EST)');
-    const startTime = Date.now();
+exports.sendNoonNotifications = onSchedule({
+  schedule: '0 12 * * *',
+  timeZone: 'America/New_York',
+}, async (event) => {
+  console.log('☀️ Starting noon notification batch (12pm EST)');
+  const startTime = Date.now();
+  
+  try {
+    const usersSnapshot = await admin.firestore().collection('users').get();
+    const totalUsers = usersSnapshot.size;
+    console.log(`📊 Found ${totalUsers} users to notify`);
     
-    try {
-      const usersSnapshot = await admin.firestore().collection('users').get();
-      const totalUsers = usersSnapshot.size;
-      console.log(`📊 Found ${totalUsers} users to notify`);
-      
-      const results = await Promise.allSettled(
-        usersSnapshot.docs.map(doc => sendNotificationToUser(doc.id))
-      );
-      
-      const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
-      const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
-      
-      const duration = Date.now() - startTime;
-      console.log(`✅ Noon notifications complete: ${successful} sent, ${failed} failed (${duration}ms)`);
-      
-      return { totalUsers, successful, failed, duration };
-    } catch (error) {
-      console.error('❌ Error in noon notification batch:', error);
-      throw error;
-    }
-  });
+    const results = await Promise.allSettled(
+      usersSnapshot.docs.map(doc => sendNotificationToUser(doc.id))
+    );
+    
+    const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
+    const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
+    
+    const duration = Date.now() - startTime;
+    console.log(`✅ Noon notifications complete: ${successful} sent, ${failed} failed (${duration}ms)`);
+    
+    return { totalUsers, successful, failed, duration };
+  } catch (error) {
+    console.error('❌ Error in noon notification batch:', error);
+    throw error;
+  }
+});
 
 /**
  * Scheduled Cloud Function: Send motivational notifications at 17:00pm EST
  * Runs daily at 17:00 PM Eastern Time (America/New_York timezone)
  */
-exports.sendNightNotifications = functions.pubsub
-  .schedule('00 17 * * *')
-  .timeZone('America/New_York')
-  .onRun(async (context) => {
-    console.log('🌙 Starting night notification batch (17:00pm EST)');
-    const startTime = Date.now();
+exports.sendNightNotifications = onSchedule({
+  schedule: '0 17 * * *',
+  timeZone: 'America/New_York',
+}, async (event) => {
+  console.log('🌙 Starting night notification batch (5pm EST)');
+  const startTime = Date.now();
+  
+  try {
+    const usersSnapshot = await admin.firestore().collection('users').get();
+    const totalUsers = usersSnapshot.size;
+    console.log(`📊 Found ${totalUsers} users to notify`);
     
-    try {
-      const usersSnapshot = await admin.firestore().collection('users').get();
-      const totalUsers = usersSnapshot.size;
-      console.log(`📊 Found ${totalUsers} users to notify`);
-      
-      const results = await Promise.allSettled(
-        usersSnapshot.docs.map(doc => sendNotificationToUser(doc.id))
-      );
-      
-      const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
-      const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
-      
-      const duration = Date.now() - startTime;
-      console.log(`✅ Night notifications complete: ${successful} sent, ${failed} failed (${duration}ms)`);
-      
-      return { totalUsers, successful, failed, duration };
-    } catch (error) {
-      console.error('❌ Error in night notification batch:', error);
-      throw error;
-    }
-  });
+    const results = await Promise.allSettled(
+      usersSnapshot.docs.map(doc => sendNotificationToUser(doc.id))
+    );
+    
+    const successful = results.filter(r => r.status === 'fulfilled' && r.value.success).length;
+    const failed = results.filter(r => r.status === 'rejected' || !r.value.success).length;
+    
+    const duration = Date.now() - startTime;
+    console.log(`✅ Night notifications complete: ${successful} sent, ${failed} failed (${duration}ms)`);
+    
+    return { totalUsers, successful, failed, duration };
+  } catch (error) {
+    console.error('❌ Error in night notification batch:', error);
+    throw error;
+  }
+});
 
+/**
+ * Firestore Trigger: Send push notification when a new chat message is created
+ * This function triggers when a message is added to any chat's messages subcollection
+ * and sends a push notification to the user when admin sends a message
+ */
+exports.sendUserNotification = onDocumentCreated('chats/{chatId}/messages/{messageId}', async (event) => {
+  const snapshot = event.data;
+  const { chatId, messageId } = event.params;
+  
+  if (!snapshot) {
+    console.warn('⚠️ No data in snapshot');
+    return null;
+  }
+  
+  const messageData = snapshot.data();
+  
+  console.log(`💬 New message in chat ${chatId}: ${messageId}`);
+  console.log(`📝 Message data:`, JSON.stringify(messageData, null, 2));
+  
+  const sender = messageData.sender; // "admin" or "user"
+  const senderName = messageData.senderName || (sender === 'admin' ? 'Admin' : 'User');
+  const message = messageData.message;
+  
+  if (!message) {
+    console.warn('⚠️ Empty message, skipping notification');
+    return null;
+  }
+  
+  try {
+    // Fetch the parent chat document to get recipient info
+    const chatDoc = await admin.firestore().collection('chats').doc(chatId).get();
+    
+    if (!chatDoc.exists) {
+      console.warn(`⚠️ Chat ${chatId} not found`);
+      return null;
+    }
+    
+    const chatData = chatDoc.data();
+    let fcmToken = null;
+    let recipientType = '';
+    
+    if (sender === 'admin') {
+      // Admin sent message → notify user
+      fcmToken = chatData.userFCMToken;
+      recipientType = 'user';
+      
+      // If userFCMToken is not in chat doc, try to fetch from user document
+      if (!fcmToken && chatData.userId) {
+        const userDoc = await admin.firestore().collection('users').doc(chatData.userId).get();
+        if (userDoc.exists) {
+          fcmToken = userDoc.data().fcmToken;
+        }
+      }
+    } else {
+      // User sent message → notify admin (if admin has FCM token stored)
+      // For now, we'll skip admin notifications since admins typically check the dashboard
+      console.log('📱 User message - admin notification skipped (check dashboard)');
+      return null;
+    }
+    
+    if (!fcmToken) {
+      console.warn(`⚠️ No FCM token found for ${recipientType} in chat ${chatId}`);
+      return null;
+    }
+    
+    // Truncate message if too long for notification
+    const truncatedMessage = message.length > 100 
+      ? message.substring(0, 97) + '...' 
+      : message;
+    
+    // Build the push notification
+    const notification = {
+      notification: {
+        title: `💬 ${senderName}`,
+        body: truncatedMessage
+      },
+      data: {
+        type: 'chat_message',
+        chatId: chatId,
+        messageId: messageId,
+        sender: sender,
+        senderName: senderName,
+        timestamp: Date.now().toString()
+      },
+      token: fcmToken,
+      apns: {
+        payload: {
+          aps: {
+            sound: 'default',
+            badge: 1,
+            contentAvailable: true,
+            'mutable-content': 1
+          }
+        }
+      }
+    };
+    
+    const response = await admin.messaging().send(notification);
+    console.log(`✅ Push notification sent for chat message: ${response}`);
+    
+    return { success: true, messageId: response };
+    
+  } catch (error) {
+    console.error(`❌ Error sending chat message notification:`, error);
+    
+    // Handle invalid/expired tokens gracefully
+    if (error.code === 'messaging/invalid-registration-token' || 
+        error.code === 'messaging/registration-token-not-registered') {
+      console.warn(`⚠️ Invalid FCM token for chat ${chatId}, consider cleaning up`);
+      
+      // Optionally clear the invalid token from the chat document
+      try {
+        await admin.firestore().collection('chats').doc(chatId).update({
+          userFCMToken: admin.firestore.FieldValue.delete()
+        });
+        console.log(`🧹 Cleared invalid FCM token from chat ${chatId}`);
+      } catch (cleanupError) {
+        console.warn(`⚠️ Could not clear invalid token:`, cleanupError.message);
+      }
+    }
+    
+    return { success: false, error: error.message };
+  }
+});

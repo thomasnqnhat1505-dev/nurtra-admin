@@ -11,8 +11,6 @@ import FirebaseAuth
 import FirebaseMessaging
 import GoogleSignIn
 import UserNotifications
-import SuperwallKit
-import StoreKit
 
 
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
@@ -22,40 +20,6 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
   func application(_ application: UIApplication,
                    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
     FirebaseApp.configure()
-    
-    // Configure Superwall with StoreKit integration
-    print("🏗️ [AppDelegate] Configuring Superwall with API key...")
-    let options = SuperwallOptions()
-    // Enable logging for debugging subscription issues
-    options.logging.level = .debug
-    // Configure to use native StoreKit for purchases
-    options.paywalls.shouldPreload = false
-    
-    Superwall.configure(apiKey: Secrets.superwallAPIKey, options: options)
-    print("✅ [AppDelegate] Superwall configured")
-    
-    // Force Superwall to check actual StoreKit transactions
-    Task {
-        do {
-            // Sync with App Store to get real subscription status
-            try await AppStore.sync()
-            print("✅ [AppDelegate] Synced with App Store for subscription validation")
-        } catch {
-            print("⚠️ [AppDelegate] Failed to sync with App Store: \(error.localizedDescription)")
-        }
-    }
-    
-    // Set user attributes if user is authenticated
-    if let userId = Auth.auth().currentUser?.uid {
-      print("👤 [AppDelegate] Setting initial Superwall user attributes for userId: \(userId)")
-      Superwall.shared.setUserAttributes([
-        "userId": userId,
-        "email": Auth.auth().currentUser?.email ?? ""
-      ])
-      print("✅ [AppDelegate] Initial Superwall user attributes set")
-    } else {
-      print("ℹ️ [AppDelegate] No authenticated user at app launch")
-    }
     
     // Set up notification delegates
     UNUserNotificationCenter.current().delegate = self
@@ -228,19 +192,6 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                              withCompletionHandler completionHandler: @escaping () -> Void) {
     print("📬 User interacted with notification: \(response.notification.request.content.userInfo)")
     completionHandler()
-  }
-    
-    // MARK: - Superwall User Attributes
-    
-    func updateSuperwallUserAttributes() {
-        guard let user = Auth.auth().currentUser else {
-            return
-        }
-        
-        Superwall.shared.setUserAttributes([
-            "userId": user.uid,
-            "email": user.email ?? ""
-        ])
     }
 }
 
@@ -248,10 +199,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 struct Nurtra_V2App: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var authManager = AuthenticationManager()
-    @StateObject private var timerManager = TimerManager()
     @StateObject private var firestoreManager = FirestoreManager()
-    @StateObject private var subscriptionManager = SubscriptionManager()
-    @StateObject private var experienceManager = ExperienceManager()
     
     init() {
         // Pass FirestoreManager to AppDelegate for FCM token saving
@@ -262,12 +210,8 @@ struct Nurtra_V2App: App {
         WindowGroup {
             ContentView()
                 .environmentObject(authManager)
-                .environmentObject(timerManager)
-                .environmentObject(subscriptionManager)
-                .environmentObject(experienceManager)
                 .onAppear {
-                    timerManager.setFirestoreManager(firestoreManager)
-                    // Also pass to AppDelegate for notification token handling
+                    // Pass to AppDelegate for notification token handling
                     delegate.firestoreManager = firestoreManager
                 }
         }

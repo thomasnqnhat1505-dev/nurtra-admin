@@ -427,6 +427,7 @@
 				INFOPLIST_KEY_CFBundleURLTypes = "{\n    CFBundleTypeRole = Editor;\n    CFBundleURLSchemes =     (\n        \"com.googleusercontent.apps.420916737489-jsnpodu2muqmvipgp0a62d5dub1ivu7a\"\n    );\n}";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Nurtra uses the camera to display a live camera preview as a visual background, helping you stay present and focused on your recovery journey.";
 				INFOPLIST_KEY_NSFamilyControlsUsageDescription = "nurtra needs access to Screen Time to help you block distracting apps during your recovery.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -439,7 +440,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 3.1.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedApp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedAppAdmin;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -464,8 +465,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = nurtra/Info.plist;
 				INFOPLIST_KEY_CFBundleURLTypes = "{\n    CFBundleTypeRole = Editor;\n    CFBundleURLSchemes =     (\n        \"com.googleusercontent.apps.420916737489-jsnpodu2muqmvipgp0a62d5dub1ivu7a\"\n    );\n}";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Nurtra uses the camera to display a live camera preview as a visual background during your recovery sessions. For example, when you open the craving view to track your binge-free time, the camera provides a real-time view that helps you stay present and focused on your recovery journey.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Nurtra uses the camera to display a live camera preview as a visual background, helping you stay present and focused on your recovery journey.";
 				INFOPLIST_KEY_NSFamilyControlsUsageDescription = "nurtra needs access to Screen Time to help you block distracting apps during your recovery.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -478,7 +480,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 3.1.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedApp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedAppAdmin;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -509,7 +511,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedApp.LiveActivitiesTest;
+				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedAppAdmin.LiveActivitiesTest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -540,7 +542,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedApp.LiveActivitiesTest;
+				PRODUCT_BUNDLE_IDENTIFIER = com.psycholabs.bedAppAdmin.LiveActivitiesTest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;

@@ -82,7 +82,7 @@ class ExperienceManager: ObservableObject {
             return
         }
         
-        let docRef = db.collection("users").document(userId)
+        let docRef = db.collection("admin").document(userId)
         
         do {
             let document = try await docRef.getDocument()
@@ -121,7 +121,7 @@ class ExperienceManager: ObservableObject {
             return false
         }
         
-        let docRef = db.collection("users").document(userId)
+        let docRef = db.collection("admin").document(userId)
         
         do {
             let oldLevel = currentLevel
@@ -162,7 +162,7 @@ class ExperienceManager: ObservableObject {
             return
         }
         
-        let docRef = db.collection("users").document(userId)
+        let docRef = db.collection("admin").document(userId)
         
         do {
             try await docRef.setData([

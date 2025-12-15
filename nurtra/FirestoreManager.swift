@@ -15,80 +15,7 @@ import Combine
 class FirestoreManager: ObservableObject {
     private let db = Firestore.firestore()
     
-    // MARK: - Onboarding Survey Methods
-    
-    func saveOnboardingSurvey(responses: OnboardingSurveyResponses) async throws {
-        guard let userId = Auth.auth().currentUser?.uid else {
-            throw FirestoreError.noAuthenticatedUser
-        }
-        
-        let userData: [String: Any] = [
-            "onboardingCompleted": true,
-            "onboardingCompletedAt": Timestamp(date: Date()),
-            "onboardingResponses": [
-                "bingeFrequency": responses.bingeFrequency,
-                "habitsChange": responses.habitsChange,
-                "firstStart": responses.firstStart,
-                "controlEating": responses.controlEating,
-                "hideEating": responses.hideEating,
-                "feelAfterBinge": responses.feelAfterBinge,
-                "avoidSocial": responses.avoidSocial,
-                "emotionsPrecede": responses.emotionsPrecede,
-                "foodsEnvironments": responses.foodsEnvironments,
-                "moodConnection": responses.moodConnection,
-                "thinkingAboutFood": responses.thinkingAboutFood,
-                "compensationMethods": responses.compensationMethods,
-                "healthProblems": responses.healthProblems,
-                "spendingExcessive": responses.spendingExcessive
-            ]
-        ]
-        
-        try await db.collection("users").document(userId).setData(userData, merge: true)
-    }
-    
-    func checkOnboardingCompletion() async throws -> Bool {
-        guard let userId = Auth.auth().currentUser?.uid else {
-            throw FirestoreError.noAuthenticatedUser
-        }
-        
-        let document = try await db.collection("users").document(userId).getDocument()
-        
-        if document.exists {
-            let data = document.data()
-            return data?["onboardingCompleted"] as? Bool ?? false
-        } else {
-            return false
-        }
-    }
-    
-    func markOnboardingComplete() async throws {
-        guard let userId = Auth.auth().currentUser?.uid else {
-            throw FirestoreError.noAuthenticatedUser
-        }
-        
-        let userData: [String: Any] = [
-            "onboardingCompleted": true,
-            "onboardingCompletedAt": Timestamp(date: Date())
-        ]
-        
-        try await db.collection("users").document(userId).setData(userData, merge: true)
-    }
-    
-    func resetOnboarding() async throws {
-        guard let userId = Auth.auth().currentUser?.uid else {
-            throw FirestoreError.noAuthenticatedUser
-        }
-        
-        let userData: [String: Any] = [
-            "onboardingCompleted": false,
-            "onboardingCompletedAt": FieldValue.delete()
-        ]
-        
-        try await db.collection("users").document(userId).setData(userData, merge: true)
-        print("✅ Onboarding reset in Firestore")
-    }
-    
-    // MARK: - Motivational Quotes Methods
+    // MARK: - Timer Methods
     
     func saveMotivationalQuotes(quotes: [String]) async throws {
         guard let userId = Auth.auth().currentUser?.uid else {
@@ -108,7 +35,7 @@ class FirestoreManager: ObservableObject {
         ]
         
         do {
-            try await db.collection("users").document(userId).setData(userData, merge: true)
+            try await db.collection("admin").document(userId).setData(userData, merge: true)
             print("✅ Successfully saved \(quotes.count) motivational quotes to Firestore")
         } catch {
             print("❌ Failed to save quotes to Firestore: \(error.localizedDescription)")
@@ -121,7 +48,7 @@ class FirestoreManager: ObservableObject {
             throw FirestoreError.noAuthenticatedUser
         }
         
-        let document = try await db.collection("users").document(userId).getDocument()
+        let document = try await db.collection("admin").document(userId).getDocument()
         
         guard document.exists,
               let data = document.data(),
@@ -160,7 +87,7 @@ class FirestoreManager: ObservableObject {
             "timerLastUpdated": Timestamp(date: Date())
         ]
         
-        try await db.collection("users").document(userId).setData(timerData, merge: true)
+        try await db.collection("admin").document(userId).setData(timerData, merge: true)
     }
     
     func fetchTimerStart() async throws -> TimerData? {
@@ -168,7 +95,7 @@ class FirestoreManager: ObservableObject {
             throw FirestoreError.noAuthenticatedUser
         }
         
-        let document = try await db.collection("users").document(userId).getDocument()
+        let document = try await db.collection("admin").document(userId).getDocument()
         
         guard document.exists,
               let data = document.data(),
@@ -194,7 +121,7 @@ class FirestoreManager: ObservableObject {
             "timerLastUpdated": Timestamp(date: Date())
         ]
         
-        try await db.collection("users").document(userId).setData(timerData, merge: true)
+        try await db.collection("admin").document(userId).setData(timerData, merge: true)
     }
     
     func clearTimer() async throws {
@@ -209,7 +136,7 @@ class FirestoreManager: ObservableObject {
             "timerLastUpdated": Timestamp(date: Date())
         ]
         
-        try await db.collection("users").document(userId).setData(timerData, merge: true)
+        try await db.collection("admin").document(userId).setData(timerData, merge: true)
     }
     
     // MARK: - Binge Survey Methods
@@ -230,7 +157,7 @@ class FirestoreManager: ObservableObject {
         ]
         
         // Save survey to subcollection
-        try await db.collection("users")
+        try await db.collection("admin")
             .document(userId)
             .collection("bingeSurveys")
             .addDocument(data: surveyData)
@@ -241,7 +168,7 @@ class FirestoreManager: ObservableObject {
                 "firstBingeSurveyCompleted": true,
                 "firstBingeSurveyCompletedAt": Timestamp(date: Date())
             ]
-            try await db.collection("users").document(userId).setData(userData, merge: true)
+            try await db.collection("admin").document(userId).setData(userData, merge: true)
             print("✅ First binge survey completed and marked in Firestore")
         }
         
@@ -253,7 +180,7 @@ class FirestoreManager: ObservableObject {
             throw FirestoreError.noAuthenticatedUser
         }
         
-        let document = try await db.collection("users").document(userId).getDocument()
+        let document = try await db.collection("admin").document(userId).getDocument()
         
         if document.exists {
             let data = document.data()
@@ -273,7 +200,7 @@ class FirestoreManager: ObservableObject {
             "firstBingeSurveyCompletedAt": Timestamp(date: Date())
         ]
         
-        try await db.collection("users").document(userId).setData(userData, merge: true)
+        try await db.collection("admin").document(userId).setData(userData, merge: true)
         print("✅ First binge survey marked as completed in Firestore")
     }
     
@@ -292,7 +219,7 @@ class FirestoreManager: ObservableObject {
         ]
         
         // Add to a subcollection for better querying
-        try await db.collection("users")
+        try await db.collection("admin")
             .document(userId)
             .collection("bingeFreePeriods")
             .addDocument(data: periodData)
@@ -305,7 +232,7 @@ class FirestoreManager: ObservableObject {
             throw FirestoreError.noAuthenticatedUser
         }
         
-        let snapshot = try await db.collection("users")
+        let snapshot = try await db.collection("admin")
             .document(userId)
             .collection("bingeFreePeriods")
             .order(by: "createdAt", descending: true)
@@ -345,7 +272,7 @@ class FirestoreManager: ObservableObject {
         ]
         
         do {
-            try await db.collection("users").document(userId).setData(tokenData, merge: true)
+            try await db.collection("admin").document(userId).setData(tokenData, merge: true)
             print("✅ Successfully saved FCM token to Firestore")
         } catch {
             print("❌ Failed to save FCM token to Firestore: \(error.localizedDescription)")
@@ -360,7 +287,7 @@ class FirestoreManager: ObservableObject {
             throw FirestoreError.noAuthenticatedUser
         }
         
-        let document = try await db.collection("users").document(userId).getDocument()
+        let document = try await db.collection("admin").document(userId).getDocument()
         
         if document.exists {
             let data = document.data()
@@ -415,7 +342,7 @@ class FirestoreManager: ObservableObject {
             "xpUpdatedAt": Timestamp(date: Date())
         ]
         
-        try await db.collection("users").document(userId).setData(xpData, merge: true)
+        try await db.collection("admin").document(userId).setData(xpData, merge: true)
         print("✅ Successfully saved XP: \(xp), Level: \(level)")
     }
     
@@ -424,7 +351,7 @@ class FirestoreManager: ObservableObject {
             throw FirestoreError.noAuthenticatedUser
         }
         
-        let document = try await db.collection("users").document(userId).getDocument()
+        let document = try await db.collection("admin").document(userId).getDocument()
         
         if document.exists {
             let data = document.data()
@@ -440,23 +367,6 @@ class FirestoreManager: ObservableObject {
 }
 
 // MARK: - Data Models
-
-struct OnboardingSurveyResponses {
-    let bingeFrequency: [String]
-    let habitsChange: [String]
-    let firstStart: [String]
-    let controlEating: [String]
-    let hideEating: [String]
-    let feelAfterBinge: [String]
-    let avoidSocial: [String]
-    let emotionsPrecede: [String]
-    let foodsEnvironments: [String]
-    let moodConnection: [String]
-    let thinkingAboutFood: [String]
-    let compensationMethods: [String]
-    let healthProblems: [String]
-    let spendingExcessive: [String]
-}
 
 struct BingeSurveyResponses {
     let feelings: [String]
